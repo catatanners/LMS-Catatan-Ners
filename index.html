@@ -1041,6 +1041,76 @@
         .replace(/^-+|-+$/g, '') || 'ITEM';
     }
 
+    const CANONICAL_KATEGORI = {
+      fisiologis: 'Fisiologis',
+      fisiologi: 'Fisiologis',
+      psikologis: 'Psikologis',
+      psikologi: 'Psikologis',
+      perilaku: 'Perilaku',
+      relasional: 'Relasional',
+      lingkungan: 'Lingkungan'
+    };
+
+    const CANONICAL_SUBKATEGORI = {
+      'respirasi': 'Respirasi',
+      'sirkulasi': 'Sirkulasi',
+      'nutrisi dan cairan': 'Nutrisi dan Cairan',
+      'nutrisi & cairan': 'Nutrisi dan Cairan',
+      'eliminasi': 'Eliminasi',
+      'aktivitas dan istirahat': 'Aktivitas dan Istirahat',
+      'aktivitas & istirahat': 'Aktivitas dan Istirahat',
+      'aktifitas dan istirahat': 'Aktivitas dan Istirahat',
+      'aktifitas & istirahat': 'Aktivitas dan Istirahat',
+      'neurosensori': 'Neurosensori',
+      'reproduksi dan seksualitas': 'Reproduksi dan Seksualitas',
+      'reproduksi & seksualitas': 'Reproduksi dan Seksualitas',
+      'nyeri dan kenyamanan': 'Nyeri dan Kenyamanan',
+      'nyeri & kenyamanan': 'Nyeri dan Kenyamanan',
+      'integritas ego': 'Integritas Ego',
+      'pertumbuhan dan perkembangan': 'Pertumbuhan dan Perkembangan',
+      'pertumbuhan & perkembangan': 'Pertumbuhan dan Perkembangan',
+      'kebersihan diri': 'Kebersihan Diri',
+      'penyuluhan dan pembelajaran': 'Penyuluhan dan Pembelajaran',
+      'penyuluhan & pembelajaran': 'Penyuluhan dan Pembelajaran',
+      'interaksi sosial': 'Interaksi Sosial',
+      'keamanan dan proteksi': 'Keamanan dan Proteksi',
+      'keamanan & proteksi': 'Keamanan dan Proteksi'
+    };
+
+    function cleanTaxonomyText(raw) {
+      return String(raw || '')
+        .replace(/[\u00a0\t\r\n]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/^[\s.,;:]+|[\s.,;:]+$/g, '');
+    }
+
+    function toTitleCaseId(str) {
+      return str
+        .toLowerCase()
+        .replace(/\b\w/g, c => c.toUpperCase())
+        .replace(/\bDan\b/g, 'dan')
+        .replace(/\bAtau\b/g, 'atau');
+    }
+
+    function normalizeKategori(raw) {
+      const cleaned = cleanTaxonomyText(raw);
+      if (!cleaned) return 'Umum';
+      return CANONICAL_KATEGORI[cleaned.toLowerCase()] || toTitleCaseId(cleaned);
+    }
+
+    function normalizeSubkategori(raw) {
+      const cleaned = cleanTaxonomyText(raw);
+      if (!cleaned) return 'Umum';
+      return CANONICAL_SUBKATEGORI[cleaned.toLowerCase()] || toTitleCaseId(cleaned);
+    }
+
+    function normalizeKode(raw) {
+      return String(raw || '')
+        .replace(/[\u00a0\s]+/g, '')
+        .replace(/^[.,;:]+|[.,;:]+$/g, '')
+        .toUpperCase();
+    }
+
     function decodeHtmlEntities(str) {
       if (!str || typeof str !== 'string') return '';
       const ta = document.createElement('textarea');
@@ -1230,14 +1300,13 @@
     function normalizeSlkiList(rawList) {
       const arr = safeParseJson(rawList);
       if (!Array.isArray(arr)) return [];
-      const seen = new Set();
-      return arr.map((item, idx) => {
+      const map = new Map();
+      arr.forEach((item, idx) => {
         const obj = safeParseJson(item) || {};
-        const luaran = String(getProp(obj, ['luaran', 'nama', 'judul']) || `Luaran ${idx + 1}`).trim();
-        const rawCode = String(obj.kode || '').trim();
-        let kode = rawCode || `L.${generateSlug(luaran).slice(0, 12)}`;
-        if (seen.has(kode)) kode = `${kode}-${idx + 1}`;
-        seen.add(kode);
+        const luaran = cleanTaxonomyText(getProp(obj, ['luaran', 'nama', 'judul']) || `Luaran ${idx + 1}`);
+        const rawCode = normalizeKode(obj.kode);
+        const kode = rawCode || `L.${generateSlug(luaran).slice(0, 12)}`;
+        const key = rawCode || `NAMA:${luaran.toLowerCase()}`;
 
         const rawKrit = safeParseJson(obj.kriteria);
         const kriteria = Array.isArray(rawKrit) ? rawKrit.map(k => {
@@ -1269,7 +1338,7 @@
           };
         }).filter(g => g.detail.length > 0) : [];
 
-        return {
+        const normalized = {
           kode,
           luaran,
           utama: isTrueFlag(obj.utama ?? obj.is_utama),
@@ -1277,23 +1346,36 @@
           ekspetasi: String(getProp(obj, ['ekspetasi', 'ekspektasi']) || '').trim(),
           kriteria
         };
-      }).sort((a, b) => Number(b.utama) - Number(a.utama) || a.kode.localeCompare(b.kode));
+
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, normalized);
+        } else {
+          map.set(key, {
+            ...existing,
+            utama: existing.utama || normalized.utama,
+            definisi: existing.definisi || normalized.definisi,
+            ekspetasi: existing.ekspetasi || normalized.ekspetasi,
+            kriteria: normalized.kriteria.length > existing.kriteria.length ? normalized.kriteria : existing.kriteria
+          });
+        }
+      });
+      return [...map.values()].sort((a, b) => Number(b.utama) - Number(a.utama) || a.kode.localeCompare(b.kode));
     }
 
     function normalizeSikiList(rawList) {
       const arr = safeParseJson(rawList);
       if (!Array.isArray(arr)) return [];
-      const seen = new Set();
-      return arr.map((item, idx) => {
+      const map = new Map();
+      arr.forEach((item, idx) => {
         const obj = safeParseJson(item) || {};
-        const intervensi = String(getProp(obj, ['intervensi', 'nama', 'judul']) || `Intervensi ${idx + 1}`).trim();
-        const rawCode = String(obj.kode || '').trim();
-        let kode = rawCode || `I.${generateSlug(intervensi).slice(0, 12)}`;
-        if (seen.has(kode)) kode = `${kode}-${idx + 1}`;
-        seen.add(kode);
+        const intervensi = cleanTaxonomyText(getProp(obj, ['intervensi', 'nama', 'judul']) || `Intervensi ${idx + 1}`);
+        const rawCode = normalizeKode(obj.kode);
+        const kode = rawCode || `I.${generateSlug(intervensi).slice(0, 12)}`;
+        const key = rawCode || `NAMA:${intervensi.toLowerCase()}`;
 
         const acts = extractSikiActions(obj);
-        return {
+        const normalized = {
           kode,
           intervensi,
           utama: isTrueFlag(obj.utama ?? obj.is_utama),
@@ -1303,12 +1385,28 @@
           edukasi: acts.edukasi,
           kolaborasi: acts.kolaborasi
         };
-      }).sort((a, b) => Number(b.utama) - Number(a.utama) || a.kode.localeCompare(b.kode));
+
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, normalized);
+        } else {
+          map.set(key, {
+            ...existing,
+            utama: existing.utama || normalized.utama,
+            definisi: existing.definisi || normalized.definisi,
+            observasi: [...new Set([...existing.observasi, ...normalized.observasi])],
+            terapeutik: [...new Set([...existing.terapeutik, ...normalized.terapeutik])],
+            edukasi: [...new Set([...existing.edukasi, ...normalized.edukasi])],
+            kolaborasi: [...new Set([...existing.kolaborasi, ...normalized.kolaborasi])]
+          });
+        }
+      });
+      return [...map.values()].sort((a, b) => Number(b.utama) - Number(a.utama) || a.kode.localeCompare(b.kode));
     }
 
     function normalizeSdkiRow(raw, idx = 0, loaded = true) {
-      const diagnosis = String(raw.diagnosis || raw.nama || `Diagnosis ${idx + 1}`).trim();
-      const kode = String(raw.kode || '').trim() || `D.${generateSlug(diagnosis).slice(0, 12)}`;
+      const diagnosis = cleanTaxonomyText(raw.diagnosis || raw.nama || `Diagnosis ${idx + 1}`);
+      const kode = normalizeKode(raw.kode) || `D.${generateSlug(diagnosis).slice(0, 12)}`;
       const slki = loaded ? normalizeSlkiList(raw.slki) : [];
       const siki = loaded ? normalizeSikiList(raw.siki) : [];
 
@@ -1319,14 +1417,48 @@
         _slkiCount: raw._slkiCount ?? (loaded ? slki.length : null),
         _sikiCount: raw._sikiCount ?? (loaded ? siki.length : null),
         kode,
-        kategori: String(raw.kategori || 'Umum').trim(),
-        subkategori: String(raw.subkategori || 'Umum').trim(),
+        kategori: normalizeKategori(raw.kategori),
+        subkategori: normalizeSubkategori(raw.subkategori),
         diagnosis,
         definisi: cleanSingleText(raw.definisi || '') || String(raw.definisi || '').trim(),
         detil_sdki: extractDetilSdki(raw),
         slki,
         siki
       };
+    }
+
+    function sdkiCompletenessScore(item) {
+      const d = item.detil_sdki || {};
+      return (item.definisi ? 1 : 0) +
+        (d.penyebab?.length ? 1 : 0) +
+        (d.faktorrisiko?.length ? 1 : 0) +
+        (d.gtmayorsubj?.length ? 1 : 0) +
+        (d.gtmayorobj?.length ? 1 : 0) +
+        (d.gtminorsubj?.length ? 1 : 0) +
+        (d.gtminorobj?.length ? 1 : 0) +
+        (d.kondisi?.length ? 1 : 0) +
+        ((item.slki?.length || 0) > 0 ? 2 : 0) +
+        ((item.siki?.length || 0) > 0 ? 2 : 0);
+    }
+
+    function dedupeSdkiRows(list) {
+      const map = new Map();
+      list.forEach(item => {
+        const key = normalizeKode(item.kode);
+        const existing = map.get(key);
+        if (!existing) {
+          map.set(key, item);
+          return;
+        }
+        const pick = sdkiCompletenessScore(item) > sdkiCompletenessScore(existing) ? item : existing;
+        const alt = pick === item ? existing : item;
+        map.set(key, {
+          ...pick,
+          _slkiCount: Math.max(pick._slkiCount ?? 0, alt._slkiCount ?? 0) || pick._slkiCount,
+          _sikiCount: Math.max(pick._sikiCount ?? 0, alt._sikiCount ?? 0) || pick._sikiCount
+        });
+      });
+      return [...map.values()].sort((a, b) => a.kode.localeCompare(b.kode));
     }
 
     function isMissingTableError(err) {
@@ -1397,7 +1529,7 @@
       if (!supabaseClient) {
         if (APP_CONFIG.IS_PREVIEW) {
           sdkiDbMode = 'local';
-          sdkiData = PREVIEW_SDKI_SAMPLE.map((row, idx) => normalizeSdkiRow(row, idx, true));
+          sdkiData = dedupeSdkiRows(PREVIEW_SDKI_SAMPLE.map((row, idx) => normalizeSdkiRow(row, idx, true)));
         } else {
           sdkiData = [];
           sdkiErrorMsg = supabaseInitError || 'Koneksi Supabase belum terkonfigurasi.';
@@ -1429,17 +1561,17 @@
 
         if (relationalExists && rows.length > 0) {
           sdkiDbMode = 'relational';
-          sdkiData = rows.map((row, idx) => {
+          sdkiData = dedupeSdkiRows(rows.map((row, idx) => {
             const slkiCount = hasCounts && Array.isArray(row.sdki_slki) && row.sdki_slki[0]?.count !== undefined ? Number(row.sdki_slki[0].count) : null;
             const sikiCount = hasCounts && Array.isArray(row.sdki_siki) && row.sdki_siki[0]?.count !== undefined ? Number(row.sdki_siki[0].count) : null;
             return normalizeSdkiRow({ ...row, _slkiCount: slkiCount, _sikiCount: sikiCount }, idx, false);
-          });
+          }));
         } else {
           try {
             const legacyRows = await fetchAllRows('sdki_master', '*', 'kode');
             if (legacyRows.length > 0 || !relationalExists) {
               sdkiDbMode = 'master';
-              sdkiData = legacyRows.map((row, idx) => normalizeSdkiRow(row, idx, true));
+              sdkiData = dedupeSdkiRows(legacyRows.map((row, idx) => normalizeSdkiRow(row, idx, true)));
             } else {
               sdkiDbMode = 'relational';
               sdkiData = [];
@@ -1815,29 +1947,45 @@
     // Panel diagnosa master-detail.
     function populateSdkiFilters() {
       const katSel = document.getElementById('sdki-filter-kategori');
-      const kats = [...new Set(sdkiData.map(d => d.kategori).filter(Boolean))].sort();
+      const prevKat = katSel.value;
+      const katMap = new Map();
+      sdkiData.forEach(d => {
+        const label = normalizeKategori(d.kategori);
+        const key = label.toLowerCase();
+        if (label && !katMap.has(key)) katMap.set(key, label);
+      });
+      const kats = [...katMap.values()].sort((a, b) => a.localeCompare(b, 'id'));
       katSel.innerHTML = '<option value="">Semua kategori</option>' +
         kats.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+      if (prevKat && kats.includes(prevKat)) katSel.value = prevKat;
       updateSubkategoriDropdown();
     }
 
     function updateSubkategoriDropdown() {
-      const selectedKat = document.getElementById('sdki-filter-kategori').value;
+      const selectedKat = document.getElementById('sdki-filter-kategori').value.toLowerCase();
       const subSel = document.getElementById('sdki-filter-subkategori');
-      const src = selectedKat ? sdkiData.filter(d => d.kategori === selectedKat) : sdkiData;
-      const subs = [...new Set(src.map(d => d.subkategori).filter(Boolean))].sort();
+      const prevSub = subSel.value;
+      const src = selectedKat ? sdkiData.filter(d => d.kategori.toLowerCase() === selectedKat) : sdkiData;
+      const subMap = new Map();
+      src.forEach(d => {
+        const label = normalizeSubkategori(d.subkategori);
+        const key = label.toLowerCase();
+        if (label && !subMap.has(key)) subMap.set(key, label);
+      });
+      const subs = [...subMap.values()].sort((a, b) => a.localeCompare(b, 'id'));
       subSel.innerHTML = '<option value="">Semua subkategori</option>' +
         subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (prevSub && subs.includes(prevSub)) subSel.value = prevSub;
     }
 
     function filterSdkiList() {
       const q = document.getElementById('sdki-search').value.trim().toLowerCase();
-      const kat = document.getElementById('sdki-filter-kategori').value;
-      const sub = document.getElementById('sdki-filter-subkategori').value;
+      const kat = document.getElementById('sdki-filter-kategori').value.toLowerCase();
+      const sub = document.getElementById('sdki-filter-subkategori').value.toLowerCase();
 
       filteredSdki = sdkiData.filter(item => {
-        if (kat && item.kategori !== kat) return false;
-        if (sub && item.subkategori !== sub) return false;
+        if (kat && item.kategori.toLowerCase() !== kat) return false;
+        if (sub && item.subkategori.toLowerCase() !== sub) return false;
         if (!q) return true;
 
         const base = [
