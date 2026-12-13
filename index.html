@@ -39,6 +39,7 @@
               700: '#0f766e',
               800: '#115e59',
               900: '#134e4a',
+              950: '#042f2e',
             }
           }
         }
@@ -68,6 +69,17 @@
       100% { transform: scale(0.95); opacity: 0; }
     }
     .pulse-ring { animation: pulseRing 1.5s infinite; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .dx-page-enter { animation: fadeSlideIn 0.22s ease-out; }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      #dx-standalone-view { position: static !important; overflow: visible !important; }
+      details { break-inside: avoid; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white">
@@ -417,14 +429,14 @@
                 <i class="fa-solid fa-cloud-arrow-up text-indigo-600"></i> Supabase &amp; Vercel Kit
               </h3>
               <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
-                Kelola skema 5 tabel Supabase (`peserta`, `pengumuman`, `soal_ukom`, `sdki_master`, `materi_lms`) dan sinkronkan dataset penuh `data_sdki_slki_siki.json`.
+                Kelola skema 5 tabel Supabase (<code>peserta</code>, <code>pengumuman</code>, <code>soal_ukom</code>, <code>sdki_master</code>, <code>materi_lms</code>). Seluruh data SDKI–SLKI–SIKI ditarik langsung dari database tanpa upload JSON manual.
               </p>
               <div class="space-y-2.5">
                 <button onclick="copySql5Tables()" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
                   <i class="fa-solid fa-copy text-brand-400"></i> Salin SQL 5 Tabel
                 </button>
-                <button onclick="openPushJsonModal()" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
-                  <i class="fa-solid fa-database"></i> Push Langsung ke Supabase / Export SQL Seed
+                <button onclick="openDbSyncModal()" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
+                  <i class="fa-solid fa-database"></i> Sinkron &amp; Status Database Supabase
                 </button>
                 <button onclick="openSupabaseConfigModal()" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition">
                   <i class="fa-solid fa-gear text-slate-500"></i> Atur URL &amp; Anon Key Supabase
@@ -444,17 +456,36 @@
           <div>
             <h2 class="text-2xl font-extrabold tracking-tight">Standar Asuhan Keperawatan (3S)</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400">
-              Terintegrasi penuh dengan struktur <code class="font-mono text-xs bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">data_sdki_slki_siki.json</code> (SDKI • SLKI Skala 1–5 • SIKI OTEK).
+              Terhubung langsung ke tabel database <code class="font-mono text-xs bg-slate-200/70 dark:bg-slate-800 px-1.5 py-0.5 rounded">sdki_master</code> tanpa unggah file JSON manual.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="copySql5Tables()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-2 transition">
-              <i class="fa-solid fa-code text-indigo-600"></i> Salin SQL 5 Tabel
+            <!-- Toggle Mode Klik Kartu: Halaman Penuh / Tab Baru -->
+            <div class="inline-flex items-center p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-[11px] font-bold">
+              <button id="btn-mode-page" onclick="setSdkiOpenMode('page')" class="px-2.5 py-1.5 rounded-lg transition bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs">
+                <i class="fa-solid fa-maximize mr-1"></i> Halaman Penuh
+              </button>
+              <button id="btn-mode-newtab" onclick="setSdkiOpenMode('newtab')" class="px-2.5 py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300">
+                <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Tab Baru
+              </button>
+            </div>
+            <button onclick="loadSdkiFromSupabase(true)" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-2 transition">
+              <i class="fa-solid fa-rotate text-brand-600"></i> Muat Ulang DB
             </button>
-            <button onclick="openPushJsonModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm transition">
-              <i class="fa-solid fa-cloud-arrow-up"></i> Push JSON / Export SQL Seed
+            <button onclick="openDbSyncModal()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-database"></i> Status &amp; Seed DB
             </button>
           </div>
+        </div>
+
+        <!-- Status Sumber Data SDKI -->
+        <div id="sdki-source-banner" class="p-3.5 px-4 rounded-2xl bg-brand-50/80 dark:bg-slate-900 border border-brand-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span id="sdki-source-text" class="font-medium text-brand-900 dark:text-brand-200 flex items-center gap-2">
+            <i class="fa-solid fa-database text-brand-600"></i> Memeriksa sumber data diagnosis...
+          </span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">
+            Klik kartu untuk membuka halaman khusus 3S, atau klik ikon <strong>↗ Tab Baru</strong> di sudut kartu.
+          </span>
         </div>
 
         <!-- Search & Filter Controls -->
@@ -462,7 +493,7 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
             <div class="md:col-span-6 relative">
               <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-slate-400"></i>
-              <input id="sdki-search" type="text" oninput="filterSdkiList()" placeholder="Cari kode (D.0001), diagnosis, tanda/gejala, luaran SLKI, atau intervensi SIKI..."
+              <input id="sdki-search" type="text" oninput="filterSdkiList()" placeholder="Cari kode (D.0001 / D.0040), diagnosis, tanda/gejala, luaran SLKI, atau intervensi SIKI..."
                 class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
             </div>
             <div class="md:col-span-3">
@@ -874,8 +905,8 @@
             <button onclick="copySql5Tables()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
               <i class="fa-solid fa-copy mr-1.5"></i> Salin SQL 5 Tabel
             </button>
-            <button onclick="openPushJsonModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700">
-              <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Push JSON / Export SQL Seed
+            <button onclick="openDbSyncModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-semibold hover:bg-brand-700">
+              <i class="fa-solid fa-database mr-1.5"></i> Sinkron &amp; Seed Database
             </button>
           </div>
         </div>
@@ -910,85 +941,192 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL 1: DETAIL SDKI - SLKI - SIKI ==================== -->
-  <div id="modal-sdki-detail" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-5xl max-h-[92vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-      <!-- Modal Header -->
-      <div class="p-5 sm:p-6 bg-gradient-to-r from-brand-700 to-slate-900 text-white flex items-start justify-between gap-4 shrink-0">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-1.5">
-            <span id="modal-sdki-kode" class="px-2.5 py-0.5 rounded-lg bg-white/20 font-mono font-bold text-xs">D.0001</span>
-            <span id="modal-sdki-kat" class="px-2.5 py-0.5 rounded-lg bg-brand-400/20 text-brand-200 text-xs font-medium">Fisiologis • Respirasi</span>
-          </div>
-          <h3 id="modal-sdki-title" class="text-xl sm:text-2xl font-extrabold leading-snug">Bersihan Jalan Napas Tidak Efektif</h3>
+  <!-- ==================== HALAMAN KHUSUS FULL-PAGE / TAB BARU DIAGNOSIS 3S ==================== -->
+  <section id="dx-standalone-view" class="hidden min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 dx-page-enter">
+    <!-- Top Sticky Bar (Bersih tanpa tombol X bertumpuk) -->
+    <header class="no-print sticky top-0 z-40 glass-panel border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="dx-back-btn" onclick="closeDiagnosisPage()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition shrink-0">
+            <i class="fa-solid fa-arrow-left"></i> <span>Kembali</span>
+          </button>
+          <span id="dx-top-kode" class="px-2.5 py-1 rounded-lg bg-brand-100 dark:bg-brand-900 text-brand-800 dark:text-brand-200 font-mono font-bold text-xs shrink-0">D.0000</span>
+          <span id="dx-top-name" class="text-xs sm:text-sm font-bold truncate hidden sm:inline">Nama Diagnosis</span>
         </div>
-        <button onclick="closeModal('modal-sdki-detail')" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="dx-open-newtab-btn" onclick="openCurrentDxInNewTab()" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition" title="Buka halaman khusus ini di tab browser baru">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> <span class="hidden sm:inline">Tab Baru</span>
+          </button>
+          <button id="dx-admin-edit-btn" onclick="toggleDxAdminEdit()" class="hidden px-3 py-2 rounded-xl bg-amber-100 dark:bg-amber-900/60 hover:bg-amber-200 text-amber-900 dark:text-amber-200 text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-pen-to-square"></i> <span class="hidden sm:inline">Edit DB</span>
+          </button>
+          <button onclick="copyAskepSummary()" class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-copy"></i> <span class="hidden sm:inline">Salin Askep</span>
+          </button>
+          <button onclick="window.print()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition" title="Cetak / Simpan PDF">
+            <i class="fa-solid fa-print"></i>
+          </button>
+          <button onclick="toggleDarkMode()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs transition" title="Ganti Tema">
+            <i class="fa-solid fa-moon dark:hidden"></i>
+            <i class="fa-solid fa-sun hidden dark:inline text-amber-400"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Container Halaman Khusus Diagnosis -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-20 space-y-6">
+      <!-- Loading State -->
+      <div id="dx-loading-state" class="hidden p-12 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <i class="fa-solid fa-circle-notch fa-spin text-3xl text-brand-600 mb-3"></i>
+        <p class="font-bold text-sm">Memuat detail SDKI • SLKI • SIKI dari database...</p>
       </div>
 
-      <!-- 3S Navigation Tabs inside Modal -->
-      <div class="px-5 pt-3 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex gap-2 overflow-x-auto shrink-0">
-        <button id="tab-3s-sdki" onclick="switch3sTab('sdki')" class="tab-3s-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-brand-600 text-brand-700 dark:text-brand-300 bg-white dark:bg-slate-900">
-          <i class="fa-solid fa-stethoscope mr-1.5"></i> 1. Diagnosis (SDKI)
-        </button>
-        <button id="tab-3s-slki" onclick="switch3sTab('slki')" class="tab-3s-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-          <i class="fa-solid fa-bullseye mr-1.5"></i> 2. Luaran (SLKI) <span id="count-tab-slki" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-[11px]">0</span>
-        </button>
-        <button id="tab-3s-siki" onclick="switch3sTab('siki')" class="tab-3s-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">
-          <i class="fa-solid fa-hand-holding-medical mr-1.5"></i> 3. Intervensi (SIKI) <span id="count-tab-siki" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-800 text-[11px]">0</span>
-        </button>
-      </div>
+      <!-- Content Wrapper -->
+      <div id="dx-content-wrap" class="space-y-6">
+        <!-- Hero Banner -->
+        <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 text-white shadow-xl">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span id="modal-sdki-kode" class="px-3 py-1 rounded-lg bg-white/20 font-mono font-bold text-xs tracking-wide">D.0001</span>
+            <span id="modal-sdki-kat" class="px-3 py-1 rounded-lg bg-brand-400/20 text-brand-100 text-xs font-semibold">Fisiologis • Respirasi</span>
+            <span id="dx-source-chip" class="px-2.5 py-1 rounded-lg bg-black/25 text-teal-100 text-[11px] font-mono">Database</span>
+          </div>
+          <h1 id="modal-sdki-title" class="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight">Diagnosis</h1>
+          <p id="dx-hero-def" class="mt-3 text-sm sm:text-base text-teal-50/95 leading-relaxed max-w-3xl"></p>
 
-      <!-- Modal Scrollable Body -->
-      <div id="modal-3s-body" class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-5"></div>
+          <!-- Quick Counts -->
+          <div id="dx-hero-stats" class="mt-5 pt-4 border-t border-white/15 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs"></div>
+        </div>
 
-      <!-- Modal Footer -->
-      <div class="p-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <button onclick="copyAskepSummary()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-1.5">
-          <i class="fa-solid fa-copy"></i> Salin Ringkasan Askep 3S
-        </button>
-        <button onclick="closeModal('modal-sdki-detail')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">
-          Tutup
-        </button>
+        <!-- Inline Admin Editor Panel (Tersembunyi kecuali Admin menekan Edit DB) -->
+        <div id="dx-admin-editor" class="hidden no-print p-5 sm:p-6 rounded-3xl bg-amber-50 dark:bg-slate-900 border-2 border-amber-300 dark:border-amber-700 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-base text-amber-900 dark:text-amber-300"><i class="fa-solid fa-wrench mr-1.5"></i> Perbaiki / Lengkapi Data Diagnosis Langsung ke Supabase</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400">Pisahkan setiap poin dengan baris baru (Enter). Perubahan langsung disimpan ke tabel <code>sdki_master</code>.</p>
+            </div>
+            <button onclick="toggleDxAdminEdit()" class="p-1.5 rounded-lg text-slate-500 hover:bg-white/60"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="md:col-span-2">
+              <label class="font-bold block mb-1">Definisi Diagnosis</label>
+              <textarea id="edit-dx-definisi" rows="2" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Penyebab / Etiologi (1 baris per poin)</label>
+              <textarea id="edit-dx-penyebab" rows="4" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Faktor Risiko (1 baris per poin)</label>
+              <textarea id="edit-dx-risiko" rows="4" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Gejala &amp; Tanda Mayor — Subjektif</label>
+              <textarea id="edit-dx-mayorsubj" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Gejala &amp; Tanda Mayor — Objektif</label>
+              <textarea id="edit-dx-mayorobj" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Gejala &amp; Tanda Minor — Subjektif</label>
+              <textarea id="edit-dx-minorsubj" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div>
+              <label class="font-bold block mb-1">Gejala &amp; Tanda Minor — Objektif</label>
+              <textarea id="edit-dx-minorobj" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+            <div class="md:col-span-2">
+              <label class="font-bold block mb-1">Kondisi Klinis Terkait (1 baris per poin)</label>
+              <textarea id="edit-dx-kondisi" rows="3" class="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"></textarea>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button onclick="toggleDxAdminEdit()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold">Batal</button>
+            <button onclick="saveDxToSupabase()" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold">
+              <i class="fa-solid fa-floppy-disk mr-1"></i> Simpan Perubahan ke Database
+            </button>
+          </div>
+        </div>
+
+        <!-- 3S Navigation Tabs (Responsif, Jelas, Kontras Tinggi) -->
+        <div class="no-print grid grid-cols-2 sm:grid-cols-4 gap-2 p-1.5 rounded-2xl bg-slate-200/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <button id="tab-3s-sdki" onclick="switch3sTab('sdki')" class="tab-3s-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition">
+            <i class="fa-solid fa-stethoscope mr-1.5"></i> 1. SDKI
+          </button>
+          <button id="tab-3s-slki" onclick="switch3sTab('slki')" class="tab-3s-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition">
+            <i class="fa-solid fa-bullseye mr-1.5"></i> 2. SLKI <span id="count-tab-slki" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-[10px]">0</span>
+          </button>
+          <button id="tab-3s-siki" onclick="switch3sTab('siki')" class="tab-3s-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition">
+            <i class="fa-solid fa-hand-holding-medical mr-1.5"></i> 3. SIKI <span id="count-tab-siki" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-[10px]">0</span>
+          </button>
+          <button id="tab-3s-all" onclick="switch3sTab('all')" class="tab-3s-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition">
+            <i class="fa-solid fa-layer-group mr-1.5"></i> Semua 3S
+          </button>
+        </div>
+
+        <!-- Filter Cepat di Dalam Tab SLKI / SIKI -->
+        <div id="dx-inner-filter-bar" class="hidden no-print flex flex-wrap items-center justify-between gap-2">
+          <div class="relative flex-1 min-w-[200px]">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+            <input id="dx-inner-search" type="text" oninput="refreshCurrentDxTab()" placeholder="Cari luaran / intervensi / tindakan di dalam diagnosis ini..."
+              class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="toggleAllDxDetails(true)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+              Buka Semua
+            </button>
+            <button onclick="toggleAllDxDetails(false)" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">
+              Tutup Semua
+            </button>
+          </div>
+        </div>
+
+        <!-- Isi Utama Halaman Khusus Diagnosis -->
+        <div id="modal-3s-body" class="space-y-5"></div>
+
+        <!-- Navigasi Sebelumnya / Berikutnya -->
+        <div class="no-print pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <button id="dx-prev-btn" onclick="navigateDxAdjacent(-1)" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-chevron-left"></i> Diagnosis Sebelumnya
+          </button>
+          <button onclick="closeDiagnosisPage()" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold">
+            Kembali ke Katalog SDKI
+          </button>
+          <button id="dx-next-btn" onclick="navigateDxAdjacent(1)" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold inline-flex items-center gap-2 transition">
+            Diagnosis Berikutnya <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- ==================== MODAL 2: PUSH JSON KE SUPABASE / EXPORT SQL SEED ==================== -->
-  <div id="modal-push-json" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-3xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+  <!-- ==================== MODAL 2: STATUS & SINKRONISASI DATABASE SUPABASE (TANPA UPLOAD JSON) ==================== -->
+  <div id="modal-db-sync" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-2xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
       <div class="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h3 class="text-lg sm:text-xl font-extrabold flex items-center gap-2">
-            <i class="fa-solid fa-database text-brand-600"></i> Push Langsung ke Supabase / Export SQL Seed
+            <i class="fa-solid fa-database text-brand-600"></i> Sinkronisasi Database SDKI Supabase
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5">Unggah file <code class="font-mono">data_sdki_slki_siki.json</code> utuh untuk dinormalisasi otomatis &amp; disinkronkan.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Langsung terhubung ke tabel <code class="font-mono">sdki_master</code> tanpa upload file JSON manual.</p>
         </div>
-        <button onclick="closeModal('modal-push-json')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
+        <button onclick="closeModal('modal-db-sync')" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-5 flex-1">
-        <!-- Upload JSON Dropzone -->
-        <label class="block p-6 rounded-2xl border-2 border-dashed border-brand-400/70 bg-brand-50/40 dark:bg-brand-950/20 hover:bg-brand-50 dark:hover:bg-brand-950/30 transition cursor-pointer text-center">
-          <i class="fa-solid fa-file-code text-3xl text-brand-600 mb-2"></i>
-          <p class="font-bold text-sm">Pilih File <span class="font-mono text-brand-700 dark:text-brand-300">data_sdki_slki_siki.json</span></p>
-          <p class="text-xs text-slate-500 mt-1">Otomatis menormalisasi `detil_sdki`, skala 1–5 SLKI, trim kode SIKI, serta kode deterministik `L.AUTO.*` &amp; `I.AUTO.*`</p>
-          <input id="input-json-seed" type="file" accept=".json,application/json" onchange="handleJsonFileUpload(event)" class="hidden" />
-        </label>
-
-        <!-- Preview Status Normalisasi -->
-        <div id="json-upload-summary" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+      <div class="p-6 overflow-y-auto space-y-4 flex-1">
+        <div id="json-upload-summary" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
           <p class="font-bold text-slate-700 dark:text-slate-200">Status Dataset Aktif Saat Ini:</p>
-          <p id="json-summary-detail" class="text-slate-500 dark:text-slate-400">Memuat dataset bawaan...</p>
+          <p id="json-summary-detail" class="text-slate-500 dark:text-slate-400">Memuat dataset...</p>
+          <p id="db-diagnostics-detail" class="text-[11px] text-amber-700 dark:text-amber-300"></p>
         </div>
 
-        <!-- Progress Bar -->
         <div id="push-progress-wrap" class="hidden space-y-1.5">
           <div class="flex justify-between text-xs font-semibold">
-            <span id="push-progress-label">Mengunggah batch ke Supabase...</span>
+            <span id="push-progress-label">Memproses database...</span>
             <span id="push-progress-pct">0%</span>
           </div>
           <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
@@ -996,14 +1134,23 @@
           </div>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <button onclick="pushNormalizedDataToSupabase()" class="py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition">
-            <i class="fa-solid fa-cloud-arrow-up"></i> Push Langsung ke Tabel `sdki_master`
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button onclick="loadSdkiFromSupabase(true)" class="py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition">
+            <i class="fa-solid fa-rotate"></i> Tarik Data Terbaru dari Supabase
           </button>
-          <button onclick="downloadSqlSeedFile()" class="py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
-            <i class="fa-solid fa-file-arrow-down text-amber-400"></i> Unduh File `seed_sdki_slki_siki.sql`
+          <button onclick="seedEmbeddedSdkiToSupabase()" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-bolt"></i> Tanam 7 Data Standar ke Supabase
           </button>
+          <button onclick="copySql5Tables()" class="py-3 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-code text-brand-400"></i> Salin SQL Skema 5 Tabel
+          </button>
+          <button onclick="downloadSqlSeedFile()" class="py-3 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-file-arrow-down text-indigo-500"></i> Export Backup SQL Seed
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 text-[11px] text-sky-900 dark:text-sky-200 leading-relaxed">
+          <strong>Info Penting:</strong> Parser baru sekarang otomatis membaca <em>semua</em> format isi di Supabase (baik array, objek bersarang, array 1 elemen, teks HTML, maupun teks dipisah baris baru). Jika data di suatu kode memang kosong di database, Admin bisa langsung melengkapinya lewat tombol <strong>Edit DB</strong> di halaman khusus diagnosis tersebut.
         </div>
       </div>
     </div>
@@ -1064,7 +1211,7 @@
     const DEFAULT_CONFIG = {
       IS_PREVIEW: false, // Set ke false saat sudah mengisi SUPABASE_URL & SUPABASE_ANON_KEY produksi
       SUPABASE_URL: 'https://ibhfwhefheyzdnoeiidq.supabase.co',
-      SUPABASE_ANON_KEY: 'sb_publishable_wMDKDP_W-uv-W4oEmTqmag_mNH86UyM'
+      SUPABASE_ANON_KEY: 'Ysb_publishable_wMDKDP_W-uv-W4oEmTqmag_mNH86UyM'
     };
 
     let APP_CONFIG = {
@@ -1131,71 +1278,273 @@
     }
 
     function cleanSikiList(arr) {
-      if (!Array.isArray(arr)) return [];
-      return arr
-        .map(item => (typeof item === 'string' ? item.trim() : ''))
-        .filter(item => item && item.toLowerCase() !== '(tidak tersedia)' && item !== '-');
+      return toCleanList(arr);
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-500 text-slate-950',
-        info: 'bg-slate-900 text-white dark:bg-slate-800'
-      };
-      const icons = {
-        success: 'fa-circle-check',
-        error: 'fa-circle-exclamation',
-        warning: 'fa-triangle-exclamation',
-        info: 'fa-circle-info'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
-      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span class="flex-1">${escapeHtml(message)}</span>`;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-8px)';
-        setTimeout(() => el.remove(), 300);
-      }, 3600);
+    function decodeHtmlEntities(str) {
+      if (!str || typeof str !== 'string') return '';
+      const txt = document.createElement('textarea');
+      txt.innerHTML = str;
+      return txt.value;
     }
 
-    function copyTextFallback(text, successMsg = 'Berhasil disalin ke clipboard!') {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast(successMsg, 'success');
-      } catch (err) {
-        showToast('Gagal menyalin teks.', 'error');
+    function safeParseJson(val, maxDepth = 2) {
+      let cur = val;
+      for (let i = 0; i < maxDepth; i++) {
+        if (typeof cur !== 'string') break;
+        const t = cur.trim();
+        if (!t || (t[0] !== '[' && t[0] !== '{')) break;
+        try {
+          cur = JSON.parse(t);
+        } catch (e) {
+          break;
+        }
       }
+      return cur;
+    }
+
+    function cleanSingleText(str) {
+      if (str === null || str === undefined) return '';
+      const raw = decodeHtmlEntities(String(str))
+        .replace(/<[^>]*>/g, '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/^\s*[-•*–·]\s+/, '')
+        .trim();
+      const lower = raw.toLowerCase();
+      if (!raw || lower === '(tidak tersedia)' || lower === 'tidak tersedia' || lower === 'null' || lower === '-') {
+        return '';
+      }
+      return raw;
+    }
+
+    function toCleanList(val) {
+      if (val === null || val === undefined || val === false) return [];
+      const parsed = safeParseJson(val);
+      const out = [];
+
+      const pushFromItem = (item) => {
+        if (item === null || item === undefined || item === false) return;
+        const inner = safeParseJson(item);
+        if (Array.isArray(inner)) {
+          inner.forEach(pushFromItem);
+          return;
+        }
+        if (typeof inner === 'object') {
+          const textKeys = ['uraian', 'nama', 'deskripsi', 'isi', 'text', 'tindakan', 'intervensi', 'item', 'nilai', 'kriteriahasil', 'penyebab', 'faktorrisiko', 'gejala', 'tanda', 'kondisi', 'keterangan', 'detail', 'label', 'value', 'title', 'name'];
+          let found = false;
+          for (const k of textKeys) {
+            const matchKey = Object.keys(inner).find(ok => ok.toLowerCase() === k);
+            if (matchKey && inner[matchKey] && typeof inner[matchKey] !== 'object') {
+              pushFromItem(inner[matchKey]);
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            Object.entries(inner).forEach(([k, v]) => {
+              const lk = k.toLowerCase();
+              if (['id', 'id_sdki', 'id_slki', 'id_siki', 'kode', 'utama', 'tingkat', 'created_at', 'updated_at'].includes(lk)) return;
+              if (typeof v === 'string' || Array.isArray(v)) pushFromItem(v);
+            });
+          }
+          return;
+        }
+
+        // String handling: pisahkan HTML <br>/<li>/<p> dan newline agar tidak pernah hilang
+        let s = String(inner);
+        s = s.replace(/<br\s*\/?>/gi, '\n')
+             .replace(/<\/(li|p|div|tr|h[1-6])>/gi, '\n')
+             .replace(/<li[^>]*>/gi, '\n');
+        const parts = s.split(/\r?\n/);
+        parts.forEach(p => {
+          const cleaned = cleanSingleText(p);
+          if (cleaned) out.push(cleaned);
+        });
+      };
+
+      pushFromItem(parsed);
+      return [...new Set(out)];
+    }
+
+    function getCaseInsensitiveProp(obj, aliases) {
+      if (!obj || typeof obj !== 'object') return undefined;
+      const keys = Object.keys(obj);
+      for (const alias of aliases) {
+        const hit = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === alias.toLowerCase().replace(/[^a-z0-9]/g, ''));
+        if (hit !== undefined && obj[hit] !== undefined && obj[hit] !== null && obj[hit] !== '') {
+          return obj[hit];
+        }
+      }
+      return undefined;
+    }
+
+    function extractDetilSdki(raw) {
+      const buckets = {
+        penyebab: [],
+        faktorrisiko: [],
+        gtmayorsubj: [],
+        gtmayorobj: [],
+        gtminorsubj: [],
+        gtminorobj: [],
+        kondisi: [],
+        extra: []
+      };
+
+      const mergeObjIntoBuckets = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        const map = {
+          penyebab: ['penyebab', 'etiologi', 'cause', 'causes'],
+          faktorrisiko: ['faktorrisiko', 'faktor_risiko', 'faktor risiko', 'riskfactors', 'risk'],
+          gtmayorsubj: ['gtmayorsubj', 'gt_mayor_subj', 'mayorsubjektif', 'mayorsubj', 'gejalamayorsubjektif', 'subjektifmayor', 'gejalamayor'],
+          gtmayorobj: ['gtmayorobj', 'gt_mayor_obj', 'mayorobjektif', 'mayorobj', 'tandamayorobjektif', 'objektifmayor', 'tandamayor'],
+          gtminorsubj: ['gtminorsubj', 'gt_minor_subj', 'minorsubjektif', 'minorsubj', 'gejalaminorsubjektif', 'subjektifminor', 'gejalaminor'],
+          gtminorobj: ['gtminorobj', 'gt_minor_obj', 'minorobjektif', 'minorobj', 'tandaminorobjektif', 'objektifminor', 'tandaminor'],
+          kondisi: ['kondisi', 'kondisiklinis', 'kondisi_klinis', 'kondisiklinisterkait', 'clinicalconditions']
+        };
+
+        const consumedKeys = new Set();
+        Object.entries(map).forEach(([bucket, aliases]) => {
+          Object.keys(obj).forEach(k => {
+            const normK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (aliases.some(a => a.replace(/[^a-z0-9]/g, '') === normK)) {
+              buckets[bucket].push(...toCleanList(obj[k]));
+              consumedKeys.add(k);
+            }
+          });
+        });
+
+        // Tangani objek bersarang seperti mayor: { subjektif, objektif } / minor: { subjektif, objektif }
+        ['mayor', 'gejalamayor', 'tandamayor', 'gtmayor'].forEach(keyAlias => {
+          const val = getCaseInsensitiveProp(obj, [keyAlias]);
+          const parsedVal = safeParseJson(val);
+          if (parsedVal && typeof parsedVal === 'object' && !Array.isArray(parsedVal)) {
+            buckets.gtmayorsubj.push(...toCleanList(getCaseInsensitiveProp(parsedVal, ['subjektif', 'subj', 'ds'])));
+            buckets.gtmayorobj.push(...toCleanList(getCaseInsensitiveProp(parsedVal, ['objektif', 'obj', 'do'])));
+          }
+        });
+        ['minor', 'gejalaminor', 'tandaminor', 'gtminor'].forEach(keyAlias => {
+          const val = getCaseInsensitiveProp(obj, [keyAlias]);
+          const parsedVal = safeParseJson(val);
+          if (parsedVal && typeof parsedVal === 'object' && !Array.isArray(parsedVal)) {
+            buckets.gtminorsubj.push(...toCleanList(getCaseInsensitiveProp(parsedVal, ['subjektif', 'subj', 'ds'])));
+            buckets.gtminorobj.push(...toCleanList(getCaseInsensitiveProp(parsedVal, ['objektif', 'obj', 'do'])));
+          }
+        });
+
+        // Simpan properti tak dikenal agar tidak pernah ada data terbuang diam-diam
+        Object.entries(obj).forEach(([k, v]) => {
+          const lk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (consumedKeys.has(k)) return;
+          if (['id', 'idsdki', 'kode', 'diagnosis', 'definisi', 'kategori', 'subkategori', 'slki', 'siki', 'detilsdki', 'mayor', 'minor', 'gejalamayor', 'gejalaminor', 'tandamayor', 'tandaminor', 'gtmayor', 'gtminor', 'createdat', 'updatedat'].includes(lk)) return;
+          const items = toCleanList(v);
+          if (items.length > 0) {
+            buckets.extra.push({ label: k, items });
+          }
+        });
+      };
+
+      const rawDetil = safeParseJson(raw.detil_sdki ?? raw.detail_sdki ?? raw.detil);
+      if (Array.isArray(rawDetil)) {
+        rawDetil.forEach(entry => {
+          const parsedEntry = safeParseJson(entry);
+          if (!parsedEntry || typeof parsedEntry !== 'object') return;
+          // Cek format EAV baris: { jenis: 'penyebab', detil: '...' }
+          const typeKey = getCaseInsensitiveProp(parsedEntry, ['jenis', 'tipe', 'type', 'kategori', 'bagian', 'field']);
+          const valKey = getCaseInsensitiveProp(parsedEntry, ['isi', 'detil', 'detail', 'uraian', 'deskripsi', 'nama', 'value', 'text']);
+          if (typeKey && valKey && typeof typeKey === 'string') {
+            const t = typeKey.toLowerCase();
+            if (t.includes('penyebab') || t.includes('etiologi')) buckets.penyebab.push(...toCleanList(valKey));
+            else if (t.includes('risiko')) buckets.faktorrisiko.push(...toCleanList(valKey));
+            else if (t.includes('mayor') && t.includes('sub')) buckets.gtmayorsubj.push(...toCleanList(valKey));
+            else if (t.includes('mayor') && t.includes('obj')) buckets.gtmayorobj.push(...toCleanList(valKey));
+            else if (t.includes('minor') && t.includes('sub')) buckets.gtminorsubj.push(...toCleanList(valKey));
+            else if (t.includes('minor') && t.includes('obj')) buckets.gtminorobj.push(...toCleanList(valKey));
+            else if (t.includes('kondisi')) buckets.kondisi.push(...toCleanList(valKey));
+            else buckets.extra.push({ label: typeKey, items: toCleanList(valKey) });
+          } else {
+            mergeObjIntoBuckets(parsedEntry);
+          }
+        });
+      } else if (rawDetil && typeof rawDetil === 'object') {
+        mergeObjIntoBuckets(rawDetil);
+      }
+
+      // Fallback cek langsung di root objek jika kolom ada di luar detil_sdki
+      mergeObjIntoBuckets(raw);
+
+      ['penyebab', 'faktorrisiko', 'gtmayorsubj', 'gtmayorobj', 'gtminorsubj', 'gtminorobj', 'kondisi'].forEach(k => {
+        buckets[k] = [...new Set(buckets[k])];
+      });
+      return buckets;
+    }
+
+    function extractSikiActions(rawItem) {
+      const item = safeParseJson(rawItem) || {};
+      const out = { observasi: [], terapeutik: [], edukasi: [], kolaborasi: [] };
+
+      const readBlock = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        const parsedObj = safeParseJson(obj);
+        if (Array.isArray(parsedObj)) {
+          parsedObj.forEach(entry => {
+            if (!entry || typeof entry !== 'object') return;
+            const grp = String(getCaseInsensitiveProp(entry, ['jenis', 'tipe', 'kategori', 'bagian', 'kelompok']) || '').toLowerCase();
+            const txt = getCaseInsensitiveProp(entry, ['uraian', 'tindakan', 'isi', 'deskripsi', 'nama', 'detail', 'text', 'item']);
+            if (grp.includes('obs') && txt) out.observasi.push(...toCleanList(txt));
+            else if (grp.includes('ter') && txt) out.terapeutik.push(...toCleanList(txt));
+            else if (grp.includes('edu') && txt) out.edukasi.push(...toCleanList(txt));
+            else if (grp.includes('kol') && txt) out.kolaborasi.push(...toCleanList(txt));
+            else readBlock(entry);
+          });
+          return;
+        }
+        out.observasi.push(...toCleanList(getCaseInsensitiveProp(parsedObj, ['observasi', 'obs', 'observation', 'pemantauan'])));
+        out.terapeutik.push(...toCleanList(getCaseInsensitiveProp(parsedObj, ['terapeutik', 'ter', 'therapeutic', 'tindakanterapeutik'])));
+        out.edukasi.push(...toCleanList(getCaseInsensitiveProp(parsedObj, ['edukasi', 'edu', 'education', 'penyuluhan'])));
+        out.kolaborasi.push(...toCleanList(getCaseInsensitiveProp(parsedObj, ['kolaborasi', 'kol', 'collaboration', 'kolaboratif'])));
+      };
+
+      // 1. Cek langsung di root item siki
+      readBlock(item);
+
+      // 2. Cek jika dibungkus di tindakan / detail / detil_siki (object, array, atau teks berheading)
+      const nested = safeParseJson(item.tindakan ?? item.detail ?? item.detil_siki ?? item.aksi);
+      if (typeof nested === 'string' && nested.trim()) {
+        const cleanStr = decodeHtmlEntities(nested).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(li|p|div)>/gi, '\n').replace(/<[^>]*>/g, '');
+        let activeKey = null;
+        cleanStr.split(/\r?\n/).forEach(line => {
+          const t = line.trim();
+          if (!t) return;
+          const lt = t.toLowerCase();
+          if (/^(observasi|pemantauan)\s*:?$/.test(lt)) { activeKey = 'observasi'; return; }
+          if (/^(terapeutik)\s*:?$/.test(lt)) { activeKey = 'terapeutik'; return; }
+          if (/^(edukasi)\s*:?$/.test(lt)) { activeKey = 'edukasi'; return; }
+          if (/^(kolaborasi)\s*:?$/.test(lt)) { activeKey = 'kolaborasi'; return; }
+          const c = cleanSingleText(t);
+          if (activeKey && c) out[activeKey].push(c);
+        });
+      } else if (nested && typeof nested === 'object') {
+        readBlock(nested);
+      }
+
+      ['observasi', 'terapeutik', 'edukasi', 'kolaborasi'].forEach(k => {
+        out[k] = [...new Set(out[k])];
+      });
+      return out;
     }
 
     /**
      * ============================================================================
-     * NORMALIZER RESMI STRUKTUR `data_sdki_slki_siki.json`
-     * Mendukung penuh:
-     * - Root array objek dengan `kode`, `kategori`, `subkategori`, `diagnosis`, `definisi`
-     * - `detil_sdki`: `penyebab`, `faktorrisiko`, `gtmayorsubj`, `gtmayorobj`, `gtminorsubj`, `gtminorobj`, `kondisi`
-     * - `slki`: `kode` (atau `L.AUTO.<SLUG>`), `luaran`, `utama` ("*" = Utama), `definisi`, `ekspetasi`, `kriteria` (tingkat, n1..n5, detail[{kriteriahasil, utama, tingkat}])
-     * - `siki`: `kode` (di-trim atau `I.AUTO.<SLUG>`), `intervensi`, `utama` ("*" = Utama), `definisi`, `observasi`, `terapeutik`, `edukasi`, `kolaborasi`
+     * NORMALIZER UNIVERSAL STRUKTUR `sdki_master` / `data_sdki_slki_siki.json`
+     * Non-destruktif: mendukung Array, Object bersarang, HTML string, newline text,
+     * maupun double-encoded JSONB langsung dari Supabase.
      * ============================================================================
      */
     function normalizeSdkiDataset(rawArray) {
-      if (!Array.isArray(rawArray)) {
-        throw new Error('Format JSON tidak valid: Root harus berupa Array objek diagnosis SDKI.');
-      }
-
+      const arr = Array.isArray(rawArray) ? rawArray : (rawArray ? [rawArray] : []);
       const seenSdkiCodes = new Set();
 
-      return rawArray.map((raw, idx) => {
+      return arr.map((raw, idx) => {
         const rawKode = (raw.kode || '').toString().trim();
         const diagnosisName = (raw.diagnosis || raw.nama || `Diagnosis Tanpa Nama ${idx + 1}`).toString().trim();
         let kode = rawKode || `D.AUTO.${generateDeterministicSlug(diagnosisName)}`;
@@ -1204,46 +1553,40 @@
         }
         seenSdkiCodes.add(kode);
 
-        // Normalisasi detil_sdki (mendukung nested object maupun flat fallback)
-        const d = raw.detil_sdki || {};
-        const detil_sdki = {
-          penyebab: Array.isArray(d.penyebab) ? d.penyebab.filter(Boolean) : [],
-          faktorrisiko: Array.isArray(d.faktorrisiko) ? d.faktorrisiko.filter(Boolean) : [],
-          gtmayorsubj: Array.isArray(d.gtmayorsubj) ? d.gtmayorsubj.filter(Boolean) : [],
-          gtmayorobj: Array.isArray(d.gtmayorobj) ? d.gtmayorobj.filter(Boolean) : [],
-          gtminorsubj: Array.isArray(d.gtminorsubj) ? d.gtminorsubj.filter(Boolean) : [],
-          gtminorobj: Array.isArray(d.gtminorobj) ? d.gtminorobj.filter(Boolean) : [],
-          kondisi: Array.isArray(d.kondisi) ? d.kondisi.filter(Boolean) : []
-        };
+        const detil_sdki = extractDetilSdki(raw);
 
-        // Normalisasi SLKI + generate deterministik L.AUTO.<SLUG> jika kode kosong (mis. "PERFUSI PARU")
+        // Normalisasi SLKI
+        const rawSlkiArr = safeParseJson(raw.slki);
         const seenSlkiCodes = new Set();
-        const slkiList = Array.isArray(raw.slki) ? raw.slki.map((item, sIdx) => {
-          const luaranName = (item.luaran || item.nama || `Luaran ${sIdx + 1}`).toString().trim();
-          const trimmedCode = (item.kode || '').toString().trim();
+        const slkiList = Array.isArray(rawSlkiArr) ? rawSlkiArr.map((item, sIdx) => {
+          const obj = safeParseJson(item) || {};
+          const luaranName = (obj.luaran || obj.nama || `Luaran ${sIdx + 1}`).toString().trim();
+          const trimmedCode = (obj.kode || '').toString().trim();
           let slkiKode = trimmedCode ? trimmedCode : `L.AUTO.${generateDeterministicSlug(luaranName)}`;
           if (seenSlkiCodes.has(slkiKode)) {
             slkiKode = `${slkiKode}-${sIdx + 1}`;
           }
           seenSlkiCodes.add(slkiKode);
 
-          const isUtama = (item.utama || '').toString().trim() === '*';
+          const isUtama = obj.utama === true || (obj.utama || '').toString().trim() === '*';
 
-          // Normalisasi array kriteria tingkat (n1..n5 + detail[])
-          const kriteriaNormalized = Array.isArray(item.kriteria) ? item.kriteria.map(k => {
-            const detailArr = Array.isArray(k.detail) ? k.detail.map(det => ({
-              kriteriahasil: (det.kriteriahasil || '').toString().trim(),
-              utama: (det.utama || '').toString().trim() === '*',
-              tingkat: det.tingkat ?? k.tingkat ?? ''
+          const rawKrit = safeParseJson(obj.kriteria);
+          const kriteriaNormalized = Array.isArray(rawKrit) ? rawKrit.map(k => {
+            const kObj = safeParseJson(k) || {};
+            const rawDet = safeParseJson(kObj.detail);
+            const detailArr = Array.isArray(rawDet) ? rawDet.map(det => ({
+              kriteriahasil: (det.kriteriahasil || det.kriteria || det.nama || '').toString().trim(),
+              utama: det.utama === true || (det.utama || '').toString().trim() === '*',
+              tingkat: det.tingkat ?? kObj.tingkat ?? ''
             })).filter(det => det.kriteriahasil) : [];
 
             return {
-              tingkat: k.tingkat ?? '',
-              n1: (k.n1 || '1 (Menurun)').toString().trim(),
-              n2: (k.n2 || '2 (Cukup Menurun)').toString().trim(),
-              n3: (k.n3 || '3 (Sedang)').toString().trim(),
-              n4: (k.n4 || '4 (Cukup Meningkat)').toString().trim(),
-              n5: (k.n5 || '5 (Meningkat)').toString().trim(),
+              tingkat: kObj.tingkat ?? '',
+              n1: (kObj.n1 || 'Menurun').toString().trim(),
+              n2: (kObj.n2 || 'Cukup Menurun').toString().trim(),
+              n3: (kObj.n3 || 'Sedang').toString().trim(),
+              n4: (kObj.n4 || 'Cukup Meningkat').toString().trim(),
+              n5: (kObj.n5 || 'Meningkat').toString().trim(),
               detail: detailArr
             };
           }) : [];
@@ -1252,34 +1595,37 @@
             kode: slkiKode,
             luaran: luaranName,
             utama: isUtama,
-            definisi: (item.definisi || '').toString().trim(),
-            ekspetasi: (item.ekspetasi || '').toString().trim(),
+            definisi: cleanSingleText(obj.definisi || '') || (obj.definisi || '').toString().trim(),
+            ekspetasi: (obj.ekspetasi || obj.ekspektasi || '').toString().trim(),
             kriteria: kriteriaNormalized
           };
         }) : [];
 
-        // Normalisasi SIKI + trim spasi berlebih (mis. "I.01015 ") + generate I.AUTO.<SLUG> jika kosong (mis. "PEMANTAUAN ASAM-BASA")
+        // Normalisasi SIKI
+        const rawSikiArr = safeParseJson(raw.siki);
         const seenSikiCodes = new Set();
-        const sikiList = Array.isArray(raw.siki) ? raw.siki.map((item, iIdx) => {
-          const intervensiName = (item.intervensi || item.nama || `Intervensi ${iIdx + 1}`).toString().trim();
-          const trimmedCode = (item.kode || '').toString().trim();
+        const sikiList = Array.isArray(rawSikiArr) ? rawSikiArr.map((item, iIdx) => {
+          const obj = safeParseJson(item) || {};
+          const intervensiName = (obj.intervensi || obj.nama || `Intervensi ${iIdx + 1}`).toString().trim();
+          const trimmedCode = (obj.kode || '').toString().trim();
           let sikiKode = trimmedCode ? trimmedCode : `I.AUTO.${generateDeterministicSlug(intervensiName)}`;
           if (seenSikiCodes.has(sikiKode)) {
             sikiKode = `${sikiKode}-${iIdx + 1}`;
           }
           seenSikiCodes.add(sikiKode);
 
-          const isUtama = (item.utama || '').toString().trim() === '*';
+          const isUtama = obj.utama === true || (obj.utama || '').toString().trim() === '*';
+          const acts = extractSikiActions(obj);
 
           return {
             kode: sikiKode,
             intervensi: intervensiName,
             utama: isUtama,
-            definisi: (item.definisi || '').toString().trim(),
-            observasi: cleanSikiList(item.observasi),
-            terapeutik: cleanSikiList(item.terapeutik),
-            edukasi: cleanSikiList(item.edukasi),
-            kolaborasi: cleanSikiList(item.kolaborasi)
+            definisi: cleanSingleText(obj.definisi || '') || (obj.definisi || '').toString().trim(),
+            observasi: acts.observasi,
+            terapeutik: acts.terapeutik,
+            edukasi: acts.edukasi,
+            kolaborasi: acts.kolaborasi
           };
         }) : [];
 
@@ -1288,7 +1634,7 @@
           kategori: (raw.kategori || 'Umum').toString().trim(),
           subkategori: (raw.subkategori || 'Umum').toString().trim(),
           diagnosis: diagnosisName,
-          definisi: (raw.definisi || '').toString().trim(),
+          definisi: cleanSingleText(raw.definisi || '') || (raw.definisi || '').toString().trim(),
           detil_sdki,
           slki: slkiList,
           siki: sikiList
@@ -1705,6 +2051,153 @@
         ]
       },
       {
+        "kode": "D.0040",
+        "kategori": "Fisiologis",
+        "subkategori": "Eliminasi",
+        "diagnosis": "Gangguan Eliminasi Urin",
+        "definisi": "Disfungsi eliminasi urin.",
+        "detil_sdki": {
+          "penyebab": [
+            "Penurunan kapasitas kandung kemih",
+            "Iritasi kandung kemih",
+            "Penurunan kemampuan menyadari tanda-tanda gangguan kandung kemih",
+            "Efek tindakan medis dan diagnostik (mis. operasi ginjal, operasi saluran kemih, anestesi, dan obat-obatan)",
+            "Kelemahan otot pelvis",
+            "Ketidakmampuan mengakses toilet (mis. imobilisasi)",
+            "Hambatan lingkungan",
+            "Ketidakmampuan mengkomunikasikan kebutuhan eliminasi"
+          ],
+          "faktorrisiko": [],
+          "gtmayorsubj": [
+            "Desakan berkemih (urgensi)",
+            "Urin menetes (dribbling)",
+            "Sering buang air kecil",
+            "Nokturia",
+            "Mengompol",
+            "Enuresis"
+          ],
+          "gtmayorobj": [
+            "Distensi kandung kemih",
+            "Berkemih tidak tuntas (hesitancy)",
+            "Volume residu urin meningkat"
+          ],
+          "gtminorsubj": ["(tidak tersedia)"],
+          "gtminorobj": ["(tidak tersedia)"],
+          "kondisi": [
+            "Infeksi ginjal dan saluran kemih",
+            "Hiperglikemi",
+            "Trauma",
+            "Kanker",
+            "Cedera/tumor/infeksi medula spinalis",
+            "Neuropati diabetikum",
+            "Stroke",
+            "Parkinson"
+          ]
+        },
+        "slki": [
+          {
+            "kode": "L.04034",
+            "luaran": "Eliminasi Urin",
+            "utama": "*",
+            "definisi": "Pengosongan kandung kemih yang lengkap.",
+            "ekspetasi": "Membaik",
+            "kriteria": [
+              {
+                "tingkat": 1,
+                "n1": "Menurun",
+                "n2": "Cukup Menurun",
+                "n3": "Sedang",
+                "n4": "Cukup Meningkat",
+                "n5": "Meningkat",
+                "detail": [
+                  { "kriteriahasil": "Sensasi berkemih", "utama": "*", "tingkat": 1 }
+                ]
+              },
+              {
+                "tingkat": 2,
+                "n1": "Meningkat",
+                "n2": "Cukup Meningkat",
+                "n3": "Sedang",
+                "n4": "Cukup Menurun",
+                "n5": "Menurun",
+                "detail": [
+                  { "kriteriahasil": "Desakan berkemih (urgensi)", "utama": "*", "tingkat": 2 },
+                  { "kriteriahasil": "Distensi kandung kemih", "utama": "*", "tingkat": 2 },
+                  { "kriteriahasil": "Berkemih tidak tuntas (hesitancy)", "utama": "*", "tingkat": 2 },
+                  { "kriteriahasil": "Volume residu urin", "utama": "*", "tingkat": 2 },
+                  { "kriteriahasil": "Urin menetes (dribbling)", "utama": "", "tingkat": 2 },
+                  { "kriteriahasil": "Nokturia", "utama": "", "tingkat": 2 }
+                ]
+              },
+              {
+                "tingkat": 3,
+                "n1": "Memburuk",
+                "n2": "Cukup Memburuk",
+                "n3": "Sedang",
+                "n4": "Cukup Membaik",
+                "n5": "Membaik",
+                "detail": [
+                  { "kriteriahasil": "Frekuensi BAK", "utama": "", "tingkat": 3 },
+                  { "kriteriahasil": "Karakteristik urin", "utama": "", "tingkat": 3 }
+                ]
+              }
+            ]
+          }
+        ],
+        "siki": [
+          {
+            "kode": "I.11349",
+            "intervensi": "Dukungan Perawatan Diri: BAB/BAK",
+            "utama": "*",
+            "definisi": "Memfasilitasi pemenuhan kebutuhan buang air kecil (BAK) dan buang air besar (BAB).",
+            "observasi": [
+              "Identifikasi kebiasaan BAK/BAB sesuai usia",
+              "Monitor integritas kulit pasien"
+            ],
+            "terapeutik": [
+              "Buka pakaian yang diperlukan untuk memudahkan eliminasi",
+              "Dukung penggunaan toilet/commode/pispot/urinal secara konsisten",
+              "Jaga privasi selama eliminasi",
+              "Ganti pakaian pasien setelah eliminasi, jika perlu",
+              "Bersihkan alat bantu BAK/BAB setelah digunakan",
+              "Latih BAK/BAB sesuai jadwal, jika perlu"
+            ],
+            "edukasi": [
+              "Anjurkan BAK/BAB secara rutin",
+              "Anjurkan ke kamar mandi/toilet, jika perlu"
+            ],
+            "kolaborasi": ["(tidak tersedia)"]
+          },
+          {
+            "kode": "I.04152",
+            "intervensi": "Manajemen Eliminasi Urine",
+            "utama": "*",
+            "definisi": "Mengidentifikasi dan mengelola gangguan pola eliminasi urin.",
+            "observasi": [
+              "Identifikasi tanda dan gejala retensi atau inkontinensia urin",
+              "Identifikasi faktor yang menyebabkan retensi atau inkontinensia urin",
+              "Monitor eliminasi urin (mis. frekuensi, konsistensi, aroma, volume, dan warna)"
+            ],
+            "terapeutik": [
+              "Catat waktu-waktu dan haluaran berkemih",
+              "Batasi asupan cairan, jika perlu",
+              "Ambil sampel urin tengah (midstream) atau kultur"
+            ],
+            "edukasi": [
+              "Ajarkan tanda dan gejala infeksi saluran kemih",
+              "Ajarkan mengukur asupan cairan dan haluaran urin",
+              "Ajarkan mengambil spesimen urin midstream",
+              "Ajarkan mengenali tanda berkemih dan waktu yang tepat untuk berkemih",
+              "Anjurkan minum yang cukup, jika tidak ada kontraindikasi",
+              "Anjurkan mengurangi minum menjelang tidur"
+            ],
+            "kolaborasi": [
+              "Kolaborasi pemberian obat supositoria uretra, jika perlu"
+            ]
+          }
+        ]
+      },
+      {
         "kode": "D.0077",
         "kategori": "Psikologis",
         "subkategori": "Nyeri dan Kenyamanan",
@@ -1870,9 +2363,12 @@
     let filteredSdki = [];
     let activeSdkiItem = null;
     let active3sTab = 'sdki';
+    let sdkiOpenMode = localStorage.getItem('cn_sdki_open_mode') || 'page';
+    let sdkiSourceLabel = 'Data Standar Bawaan';
+    let isStandaloneTabLaunch = false;
 
     let announcements = [
-      { id: 1, title: 'Tryout Nasional UKOM Gelombang II Dibuka', date: '11 Des 2026', body: 'Silakan akses menu Simulasi CBT UKOM dan pilih paket 25 Soal atau 50 Soal untuk mengukur kesiapan kompetensi per stase.' },
+      { id: 1, title: 'Jadwal Tryout Nasional CBT UKOM Batch 1', date: '13 Des 2026', body: 'Tryout serentak dilaksanakan akhir pekan ini melalui menu Simulasi CBT UKOM. Pastikan koneksi internet stabil dan gunakan browser terbaru.' },
       { id: 2, title: 'Pembaruan Kamus Digital SDKI-SLKI-SIKI v3.2', date: '10 Des 2026', body: 'Kini seluruh kriteria hasil SLKI menampilkan matriks skor 1–5 lengkap serta intervensi SIKI terbagi rapi ke dalam Observasi, Terapeutik, Edukasi, dan Kolaborasi.' }
     ];
 
@@ -1884,85 +2380,153 @@
 
     let soalBank = [
       {
-        id: 1, stase: 'KMB',
-        vignette: 'Seorang laki-laki berusia 58 tahun dirawat di ruang penyakit dalam dengan keluhan sesak napas memberat sejak 2 hari lalu. Hasil pengkajian: TD 140/90 mmHg, frekuensi nadi 104x/menit, frekuensi napas 28x/menit, suhu 37,6°C, SpO2 89%, terdengar ronkhi basah kasar di kedua basal paru, pasien tampak kesulitan mengeluarkan dahak kental. Apakah masalah keperawatan utama pada kasus tersebut?',
-        opsi: ['Gangguan Pertukaran Gas', 'Bersihan Jalan Napas Tidak Efektif', 'Pola Napas Tidak Efektif', 'Intoleransi Aktivitas', 'Risiko Aspirasi'],
+        id: 1,
+        stase: 'KMB',
+        vignette: 'Seorang laki-laki usia 58 tahun dirawat di ruang penyakit dalam dengan keluhan sesak napas dan batuk berdahak kental yang sulit dikeluarkan. Hasil auskultasi terdengar ronkhi basah kasar di kedua basal paru, RR 28x/menit, SpO2 91%. Apakah masalah keperawatan utama pada pasien tersebut?',
+        opsi: ['Gangguan pertukaran gas', 'Bersihan jalan napas tidak efektif', 'Pola napas tidak efektif', 'Intoleransi aktivitas', 'Perfusi perifer tidak efektif'],
         kunci: 1,
-        rasional: 'Data mayor objektif yang dominan adalah ketidakmampuan mengeluarkan sekret/sputum kental disertai bunyi napas tambahan ronkhi dan takipnea, sesuai SDKI D.0001 Bersihan Jalan Napas Tidak Efektif.'
+        rasional: 'Data fokus menunjukkan batuk tidak efektif, sekret kental tertahan, dan ronkhi basah kasar yang menandakan obstruksi sekret pada jalan napas (D.0001).'
       },
       {
-        id: 2, stase: 'Gadar',
-        vignette: 'Seorang perempuan berusia 32 tahun dibawa ke IGD setelah mengalami luka bakar akibat ledakan kompor gas. Hasil pemeriksaan: luka bakar derajat II mengenai seluruh dada dan perut bagian depan, serta seluruh lengan kanan. Berat badan pasien 60 kg. Berapakah kebutuhan cairan resusitasi 8 jam pertama berdasarkan formula Parkland?',
+        id: 2,
+        stase: 'Gadar',
+        vignette: 'Seorang perempuan usia 32 tahun dibawa ke IGD akibat luka bakar pada seluruh ekstremitas atas kanan dan kiri serta bagian dada depan. Berat badan pasien 60 kg. Berapakah total kebutuhan cairan resusitasi 8 jam pertama menurut rumus Parkland?',
         opsi: ['2.160 mL', '3.240 mL', '4.320 mL', '6.480 mL', '8.640 mL'],
+        kunci: 2,
+        rasional: 'Luas luka bakar: lengan kanan (9%) + lengan kiri (9%) + dada/perut depan (18%) = 36%. Total 24 jam = 4 × 60 × 36 = 8.640 mL. Maka 8 jam pertama adalah 50% × 8.640 mL = 4.320 mL.'
+      },
+      {
+        id: 3,
+        stase: 'Maternitas',
+        vignette: 'Seorang ibu hamil G2P1A0 usia kehamilan 34 minggu datang ke poliklinik kebidanan dengan TFU 32 cm dan bagian terbawah janin belum masuk pintu atas panggul (PAP). Berapakah taksiran berat janin (TBJ) menggunakan rumus Johnson-Toshack?',
+        opsi: ['2.945 gram', '3.100 gram', '3.255 gram', '3.410 gram', '3.565 gram'],
         kunci: 1,
-        rasional: 'Luas luka bakar (Rule of Nines): Dada + perut depan = 18%, seluruh lengan kanan = 9%, total = 27%. Rumus Parkland = 4 mL × 60 kg × 27% = 6.480 mL dalam 24 jam. Separuhnya (50%) diberikan dalam 8 jam pertama = 3.240 mL.'
+        rasional: 'Jika belum masuk PAP maka konstanta n = 12. TBJ = (TFU - 12) × 155 = (32 - 12) × 155 = 20 × 155 = 3.100 gram.'
       },
       {
-        id: 3, stase: 'Maternitas',
-        vignette: 'Seorang perempuan berusia 26 tahun G1P0A0 hamil 32 minggu datang ke poli kebidanan untuk kontrol rutin. Hasil pemeriksaan Leopold I teraba bagian bulat, keras, dan melenting di fundus uteri. Leopold II teraba tahanan memanjang di sisi kiri ibu. Apakah kesimpulan hasil pemeriksaan Leopold I tersebut?',
-        opsi: ['Presentasi kepala', 'Presentasi bokong (sungsang)', 'Letak lintang', 'Kepala sudah masuk PAP', 'Punggung kiri'],
+        id: 4,
+        stase: 'Anak',
+        vignette: 'Seorang anak usia 4 tahun dengan berat badan 18 kg dirawat karena diare akut dehidrasi ringan-sedang. Berapakah kebutuhan cairan rumatan (maintenance) per 24 jam menurut rumus Holiday-Segar?',
+        opsi: ['1.200 mL', '1.350 mL', '1.400 mL', '1.500 mL', '1.800 mL'],
+        kunci: 2,
+        rasional: '10 kg pertama = 10 × 100 mL = 1.000 mL; sisa 8 kg = 8 × 50 mL = 400 mL. Total kebutuhan cairan rumatan 24 jam = 1.400 mL.'
+      },
+      {
+        id: 5,
+        stase: 'Jiwa',
+        vignette: 'Seorang pasien laki-laki usia 26 tahun sering tampak berbicara dan tertawa sendiri menghadap dinding. Pasien mengatakan mendengar suara yang menyuruhnya berteriak. Apakah tindakan keperawatan utama pada SP 1 halusinasi?',
+        opsi: ['Melatih pasien patuh minum obat', 'Mengajarkan pasien cara menghardik halusinasi', 'Melatih pasien bercakap-cakap dengan orang lain', 'Menjadwalkan aktivitas harian terstruktur', 'Memberikan dukungan spiritual'],
         kunci: 1,
-        rasional: 'Bagian bulat, keras, dan melenting adalah kepala janin. Jika kepala teraba di fundus uteri (Leopold I), maka bagian terbawah janin adalah bokong (presentasi sungsang).'
+        rasional: 'Pada SP 1 halusinasi, perawat membantu pasien mengenali halusinasi dan mengajarkan teknik mengontrol pertama yaitu menghardik halusinasi.'
       },
       {
-        id: 4, stase: 'Anak',
-        vignette: 'Seorang balita laki-laki berusia 3 tahun dibawa ibunya ke Puskesmas dengan keluhan diare cair 7 kali sejak kemarin tanpa darah. Hasil pengkajian: anak tampak rewel dan gelisah, mata cekung, sangat haus dan minum dengan lahap, cubitan kulit perut kembali lambat (< 2 detik). Apakah klasifikasi derajat dehidrasi menurut MTBS?',
-        opsi: ['Tanpa dehidrasi', 'Dehidrasi ringan/sedang', 'Dehidrasi berat', 'Disentri akut', 'Diare persisten'],
+        id: 6,
+        stase: 'KMB',
+        vignette: 'Seorang laki-laki usia 64 tahun mengeluh sering terbangun malam hari untuk buang air kecil, aliran urin menetes, dan terasa tidak tuntas. Pemeriksaan fisik didapatkan distensi kandung kemih. Apakah diagnosis keperawatan yang paling tepat?',
+        opsi: ['Inkontinensia urin stres', 'Gangguan eliminasi urin', 'Risiko infeksi', 'Hipovolemia', 'Gangguan integritas kulit'],
         kunci: 1,
-        rasional: 'Terdapat 2 atau lebih tanda: gelisah/rewel, mata cekung, haus/minum lahap, dan cubitan kulit perut kembali lambat (bukan sangat lambat), sehingga diklasifikasikan sebagai Dehidrasi Ringan/Sedang (Rencana Terapi B).'
+        rasional: 'Gejala urgensi, dribbling, nokturia, berkemih tidak tuntas, serta distensi kandung kemih merupakan tanda & gejala mayor Gangguan Eliminasi Urin (D.0040).'
       },
       {
-        id: 5, stase: 'Jiwa',
-        vignette: 'Seorang laki-laki berusia 29 tahun dirawat di RSJ karena sering berbicara dan tertawa sendiri serta menutup telinganya sambil berteriak "Pergi kamu, jangan ganggu saya!". Perawat telah membina hubungan saling percaya dan membantu pasien mengenal halusinasinya. Apakah tindakan keperawatan selanjutnya (SP 1) yang tepat diajarkan kepada pasien?',
-        opsi: ['Melatih pasien bercakap-cakap dengan orang lain', 'Melatih pasien menghardik halusinasi', 'Melatih pasien melakukan aktivitas terjadwal', 'Menjelaskan prinsip 6 benar minum obat', 'Melibatkan keluarga dalam merawat pasien'],
+        id: 7,
+        stase: 'Gadar',
+        vignette: 'Hasil analisa gas darah seorang pasien PPOK eksaserbasi akut menunjukkan pH 7,28, PaCO2 54 mmHg, dan HCO3- 25 mEq/L. Apakah interpretasi AGD pasien tersebut?',
+        opsi: ['Asidosis metabolik murni', 'Alkalosis metabolik murni', 'Asidosis respiratorik murni', 'Alkalosis respiratorik murni', 'Asidosis respiratorik terkompensasi penuh'],
+        kunci: 2,
+        rasional: 'pH rendah (<7,35) menunjukkan asidosis; PaCO2 meningkat (>45 mmHg) berlawanan arah dengan pH (Respiratory Opposite) dan HCO3- masih normal (22–26 mEq/L), sehingga termasuk Asidosis Respiratorik murni.'
+      },
+      {
+        id: 8,
+        stase: 'Keluarga',
+        vignette: 'Perawat komunitas melakukan kunjungan rumah pada keluarga dengan lansia penderita hipertensi yang tidak teratur minum obat karena menganggap tidak ada gejala pusing. Apakah fokus intervensi keperawatan keluarga yang paling tepat?',
+        opsi: ['Memberikan resep antihipertensi baru', 'Mengedukasi keluarga mengenai bahaya silent killer dan kepatuhan obat', 'Merujuk langsung ke ICU', 'Membatasi seluruh cairan pasien', 'Melarang pasien beraktivitas'],
         kunci: 1,
-        rasional: 'Pada SP 1 Halusinasi, setelah mengidentifikasi jenis, isi, waktu, frekuensi, dan situasi pencetus halusinasi, perawat langsung mengajarkan cara mengontrol halusinasi pertama yaitu menghardik.'
+        rasional: 'Peningkatan kemampuan keluarga dalam mengenal masalah kesehatan dan merawat anggota keluarga hipertensi merupakan prioritas utama dalam keperawatan keluarga.'
       },
       {
-        id: 6, stase: 'Keluarga',
-        vignette: 'Perawat komunitas melakukan kunjungan rumah pada keluarga dengan lansia menderita hipertensi (TD 170/100 mmHg). Keluarga mengatakan lansia masih sering mengonsumsi ikan asin karena tidak mengetahui bahaya garam bagi tekanan darahnya. Apakah tugas kesehatan keluarga yang belum terpenuhi?',
-        opsi: ['Mengenal masalah kesehatan keluarga', 'Mengambil keputusan tindakan kesehatan yang tepat', 'Merawat anggota keluarga yang sakit', 'Memodifikasi lingkungan rumah', 'Memanfaatkan fasilitas pelayanan kesehatan'],
-        kunci: 0,
-        rasional: 'Ketidaktahuan keluarga mengenai penyebab, tanda, maupun faktor pemberat penyakit (konsumsi garam berlebih pada hipertensi) merupakan indikator ketidakmampuan keluarga mengenal masalah kesehatan.'
+        id: 9,
+        stase: 'Manajemen',
+        vignette: 'Seorang kepala ruangan membagi perawat ke dalam dua kelompok kecil yang masing-masing dipimpin seorang ketua tim untuk merawat sekelompok pasien secara berkesinambungan. Model asuhan keperawatan profesional (MAKP) apakah yang diterapkan?',
+        opsi: ['Metode fungsional', 'Metode kasus', 'Metode tim', 'Metode modular', 'Metode primer'],
+        kunci: 2,
+        rasional: 'Metode tim mengelompokkan perawat dalam tim yang dipimpin oleh ketua tim untuk memberikan asuhan keperawatan menyeluruh pada sekelompok pasien.'
       },
       {
-        id: 7, stase: 'Manajemen',
-        vignette: 'Seorang ketua tim di ruang rawat inap mendapati dua perawat pelaksana berselisih paham mengenai pembagian jadwal dinas libur nasional sehingga komunikasi antar keduanya menjadi kaku. Ketua tim memanggil kedua perawat tersebut untuk berdiskusi terbuka mencari solusi yang memuaskan kedua belah pihak. Apakah strategi penyelesaian konflik yang digunakan?',
-        opsi: ['Kompetisi (Competing)', 'Menghindar (Avoiding)', 'Akomodasi (Accommodating)', 'Kolaborasi (Collaborating)', 'Kompromi (Compromising)'],
-        kunci: 3,
-        rasional: 'Kolaborasi (win-win solution) dilakukan dengan mempertemukan kedua pihak secara terbuka untuk memecahkan akar masalah hingga tercapai kesepakatan yang memuaskan semua pihak.'
-      },
-      {
-        id: 8, stase: 'KMB',
-        vignette: 'Seorang pasien laki-laki berusia 50 tahun dengan ketoasidosis diabetikum (KAD) menunjukkan hasil Analisa Gas Darah (AGD): pH 7,22, PaCO2 26 mmHg, HCO3- 14 mEq/L. Apakah interpretasi hasil AGD tersebut?',
-        opsi: ['Asidosis respiratorik murni', 'Asidosis metabolik terkompensasi sebagian', 'Alkalosis metabolik tidak terkompensasi', 'Asidosis metabolik terkompensasi penuh', 'Alkalosis respiratorik terkompensasi sebagian'],
+        id: 10,
+        stase: 'KMB',
+        vignette: 'Seorang pasien pasca operasi hari pertama mengeluh nyeri skala 7/10 pada luka insisi abdomen, tampak meringis, bersikap protektif, dan nadi 104x/menit. Apakah tindakan nonfarmakologis awal yang paling sesuai dikolaborasikan dan diajarkan perawat?',
+        opsi: ['Latihan beban ringan', 'Teknik relaksasi napas dalam & distraksi', 'Pemberian kompres es langsung di atas jahitan terbuka', 'Puasa total selama 48 jam', 'Mobilisasi lari di tempat'],
         kunci: 1,
-        rasional: 'pH < 7,35 (asidosis), HCO3- < 22 mEq/L (metabolik), dan PaCO2 < 35 mmHg (upaya kompensasi paru melalui hiperventilasi Kussmaul), namun pH belum kembali ke rentang normal 7,35–7,45 sehingga disebut terkompensasi sebagian.'
-      },
-      {
-        id: 9, stase: 'Gadar',
-        vignette: 'Seorang pasien korban kecelakaan lalu lintas datang ke IGD dengan penurunan kesadaran. Saat diberi rangsangan nyeri pada ujung jari, pasien membuka mata, mengeluarkan suara mengerang tanpa kata yang jelas, dan menarik tangannya menjauhi sumber nyeri. Berapakah skor GCS pasien tersebut?',
-        opsi: ['E2 V2 M4 (GCS 8)', 'E2 V3 M4 (GCS 9)', 'E3 V2 M5 (GCS 10)', 'E2 V2 M5 (GCS 9)', 'E1 V2 M4 (GCS 7)'],
-        kunci: 0,
-        rasional: 'Membuka mata dengan rangsang nyeri = E2; suara mengerang (incomprehensible sounds) = V2; menarik ekstremitas dari nyeri (withdrawal) = M4. Total GCS = 8.'
-      },
-      {
-        id: 10, stase: 'KMB',
-        vignette: 'Seorang pasien pasca operasi apendiktomi hari ke-1 mengeluh nyeri pada luka operasi dengan skala 6 (0–10), tampak meringis, dan melindungi area abdomen. Perawat telah mengkaji karakteristik nyeri dan mengajarkan teknik relaksasi napas dalam. Apakah indikator evaluasi utama pada luaran SLKI Tingkat Nyeri?',
-        opsi: ['Keluhan nyeri meningkat', 'Meringis menurun', 'Frekuensi nadi meningkat', 'Sikap protektif meningkat', 'Kesulitan tidur memburuk'],
-        kunci: 1,
-        rasional: 'Pada SLKI L.08066 Tingkat Nyeri (ekspektasi: Menurun), indikator keberhasilan adalah keluhan nyeri menurun, meringis menurun, sikap protektif menurun, dan gelisah menurun.'
+        rasional: 'Pada Nyeri Akut (D.0077), teknik relaksasi napas dalam dan distraksi adalah intervensi terapeutik/edukasi nonfarmakologis lini pertama untuk membantu menurunkan persepsi nyeri.'
       }
     ];
+
+    /**
+     * ============================================================================
+     * HELPER NOTIFIKASI TOAST & SALIN CLIPBOARD (AMAN UNTUK IFRAME)
+     * ============================================================================
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        warning: 'bg-amber-500 text-slate-950 border-amber-400',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-xmark',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-start gap-2.5 transition-all duration-200 ${styles[type] || styles.info}`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} mt-0.5 shrink-0"></i><span class="leading-relaxed">${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(12px)';
+        setTimeout(() => toast.remove(), 220);
+      }, 3600);
+    }
+
+    function copyTextFallback(text, successMsg = 'Teks berhasil disalin!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        if (ok) {
+          showToast(successMsg, 'success');
+        } else {
+          showToast('Gagal menyalin otomatis. Silakan salin manual.', 'warning');
+        }
+      } catch (err) {
+        showToast('Clipboard tidak diizinkan oleh browser.', 'warning');
+      }
+    }
 
     /**
      * ============================================================================
      * INISIALISASI & AUTENTIKASI HYBRID (SUPABASE AUTH + TABEL PESERTA)
      * ============================================================================
      */
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       initSupabase();
-      // Normalisasi dataset bawaan
+      setSdkiOpenMode(sdkiOpenMode, true);
+
+      // Siapkan data awal sementara agar UI instan, lalu tarik langsung dari Supabase bila aktif
       sdkiData = normalizeSdkiDataset(SAMPLE_RAW_SDKI_JSON);
       filteredSdki = [...sdkiData];
       populateSdkiFilters();
@@ -1986,7 +2550,47 @@
           localStorage.removeItem('cn_user_session');
         }
       }
+
+      // Deteksi apakah dibuka sebagai halaman khusus diagnosis di tab baru (?dx=D.0040 atau #dx/D.0040)
+      const requestedDx = getDxCodeFromUrl();
+      if (requestedDx) {
+        isStandaloneTabLaunch = true;
+        await openDiagnosisStandaloneFromUrl(requestedDx);
+      }
+
+      // Selalu sinkronkan langsung dari tabel sdki_master Supabase saat live
+      if (supabaseClient) {
+        await loadSdkiFromSupabase(false);
+        if (requestedDx) {
+          const fresh = sdkiData.find(d => d.kode.toUpperCase() === requestedDx.toUpperCase());
+          if (fresh) renderDiagnosisPage(fresh, true);
+        }
+      } else {
+        updateSdkiSourceBanner('Mode Preview Lokal — menampilkan 7 data standar (termasuk D.0040 lengkap).');
+      }
+
+      window.addEventListener('popstate', () => {
+        const dxCode = getDxCodeFromUrl();
+        if (dxCode) {
+          const hit = sdkiData.find(d => d.kode.toUpperCase() === dxCode.toUpperCase());
+          if (hit) renderDiagnosisPage(hit, false);
+        } else if (!document.getElementById('dx-standalone-view').classList.contains('hidden')) {
+          closeDiagnosisPage(true);
+        }
+      });
     });
+
+    function getDxCodeFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const q = params.get('dx');
+        if (q) return q.trim();
+        if (window.location.hash && window.location.hash.startsWith('#dx/')) {
+          return decodeURIComponent(window.location.hash.replace('#dx/', '')).trim();
+        }
+      } catch (e) {}
+      return null;
+    }
 
     function switchLoginTab(role) {
       const btnPeserta = document.getElementById('tab-login-peserta');
@@ -2232,31 +2836,42 @@
 
       if (filteredSdki.length === 0) {
         grid.innerHTML = `
-          <div class="col-span-full p-10 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-            <i class="fa-solid fa-folder-open text-3xl text-slate-300 mb-2"></i>
-            <p class="font-bold text-slate-600 dark:text-slate-300">Tidak ada diagnosis SDKI yang cocok dengan pencarian Anda.</p>
+          <div class="col-span-full p-10 text-center rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <i class="fa-solid fa-folder-open text-3xl text-slate-300"></i>
+            <p class="font-bold text-slate-600 dark:text-slate-300">
+              ${sdkiData.length === 0 ? 'Tabel sdki_master di Supabase masih kosong.' : 'Tidak ada diagnosis SDKI yang cocok dengan pencarian Anda.'}
+            </p>
+            ${sdkiData.length === 0 ? `<button onclick="seedEmbeddedSdkiToSupabase()" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold"><i class="fa-solid fa-bolt mr-1"></i> Tanam 7 Data Standar ke Supabase</button>` : ''}
           </div>`;
         return;
       }
 
-      // Batasi render awal hingga 120 kartu agar tetap super responsif bila JSON ribuan entri
-      const displaySlice = filteredSdki.slice(0, 120);
+      const displaySlice = filteredSdki.slice(0, 150);
 
       grid.innerHTML = displaySlice.map(item => {
         const slkiUtama = item.slki.filter(s => s.utama);
         const sikiUtama = item.siki.filter(s => s.utama);
+        const hasDetil = (item.detil_sdki.penyebab.length + item.detil_sdki.faktorrisiko.length + item.detil_sdki.gtmayorsubj.length + item.detil_sdki.gtmayorobj.length + item.detil_sdki.kondisi.length) > 0;
+        const dxUrl = `?dx=${encodeURIComponent(item.kode)}`;
 
         return `
-          <article onclick="openSdkiDetailModal('${escapeHtml(item.kode)}')"
+          <article onclick="openDiagnosisPage('${escapeHtml(item.kode)}')"
             class="group cursor-pointer p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 hover:border-brand-500 dark:hover:border-brand-500 shadow-xs hover:shadow-xl transition-all flex flex-col justify-between">
             <div>
               <div class="flex items-center justify-between gap-2 mb-2.5">
                 <span class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/80 text-brand-700 dark:text-brand-300 font-mono font-bold text-xs">
                   ${escapeHtml(item.kode)}
                 </span>
-                <span class="text-[11px] font-medium text-slate-400 truncate">
-                  ${escapeHtml(item.kategori)} • ${escapeHtml(item.subkategori)}
-                </span>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-[11px] font-medium text-slate-400 truncate">
+                    ${escapeHtml(item.kategori)} • ${escapeHtml(item.subkategori)}
+                  </span>
+                  <a href="${dxUrl}" target="_blank" rel="noopener" onclick="handleCardNewTabLink(event, '${escapeHtml(item.kode)}')"
+                    title="Buka diagnosis ini di tab baru"
+                    class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-600 hover:text-white text-slate-500 flex items-center justify-center text-[11px] transition shrink-0">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                  </a>
+                </div>
               </div>
               <h3 class="font-extrabold text-base text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition leading-snug">
                 ${escapeHtml(item.diagnosis)}
@@ -2268,20 +2883,23 @@
 
             <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
               <div class="flex flex-wrap gap-1.5 text-[11px]">
+                <span class="px-2 py-0.5 rounded-md ${hasDetil ? 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300' : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'} font-semibold">
+                  ${hasDetil ? 'Detail Lengkap' : 'Cek Detail DB'}
+                </span>
                 <span class="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold">
-                  SLKI: ${item.slki.length} Luaran
+                  SLKI: ${item.slki.length}
                 </span>
                 <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold">
-                  SIKI: ${item.siki.length} Intervensi
+                  SIKI: ${item.siki.length}
                 </span>
               </div>
               ${slkiUtama.length > 0 ? `
                 <p class="text-[11px] text-slate-500 truncate">
-                  <i class="fa-solid fa-star text-amber-500 mr-1"></i>Luaran Utama: <strong class="text-slate-700 dark:text-slate-300">${escapeHtml(slkiUtama[0].luaran)}</strong>
+                  <i class="fa-solid fa-star text-amber-500 mr-1"></i>Luaran: <strong class="text-slate-700 dark:text-slate-300">${escapeHtml(slkiUtama[0].luaran)}</strong>
                 </p>` : ''}
               ${sikiUtama.length > 0 ? `
                 <p class="text-[11px] text-slate-500 truncate">
-                  <i class="fa-solid fa-hand-holding-medical text-brand-500 mr-1"></i>Intervensi Utama: <strong class="text-slate-700 dark:text-slate-300">${escapeHtml(sikiUtama[0].intervensi)}</strong>
+                  <i class="fa-solid fa-hand-holding-medical text-brand-500 mr-1"></i>Intervensi: <strong class="text-slate-700 dark:text-slate-300">${escapeHtml(sikiUtama[0].intervensi)}</strong>
                 </p>` : ''}
             </div>
           </article>
@@ -2289,54 +2907,274 @@
       }).join('');
     }
 
-    function openSdkiDetailModal(kode) {
-      const item = sdkiData.find(d => d.kode === kode);
-      if (!item) return;
-      activeSdkiItem = item;
+    function setSdkiOpenMode(mode, silent = false) {
+      sdkiOpenMode = mode === 'newtab' ? 'newtab' : 'page';
+      localStorage.setItem('cn_sdki_open_mode', sdkiOpenMode);
+      const bPage = document.getElementById('btn-mode-page');
+      const bTab = document.getElementById('btn-mode-newtab');
+      if (bPage && bTab) {
+        if (sdkiOpenMode === 'page') {
+          bPage.className = 'px-2.5 py-1.5 rounded-lg transition bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs';
+          bTab.className = 'px-2.5 py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300';
+        } else {
+          bTab.className = 'px-2.5 py-1.5 rounded-lg transition bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-xs';
+          bPage.className = 'px-2.5 py-1.5 rounded-lg transition text-slate-600 dark:text-slate-300';
+        }
+      }
+      if (!silent) {
+        showToast(sdkiOpenMode === 'newtab' ? 'Klik kartu sekarang membuka tab browser baru.' : 'Klik kartu sekarang membuka halaman penuh diagnosis.', 'info');
+      }
+    }
 
+    function canUseRealNewTab() {
+      return location.protocol === 'http:' || location.protocol === 'https:';
+    }
+
+    function handleCardNewTabLink(event, kode) {
+      event.stopPropagation();
+      if (!canUseRealNewTab()) {
+        event.preventDefault();
+        openDiagnosisPage(kode, 'page');
+        showToast('Tab browser baru otomatis aktif setelah di-deploy ke Vercel/hosting.', 'info');
+      }
+    }
+
+    function openCurrentDxInNewTab() {
+      if (!activeSdkiItem) return;
+      if (canUseRealNewTab()) {
+        const targetUrl = `${location.origin}${location.pathname}?dx=${encodeURIComponent(activeSdkiItem.kode)}`;
+        window.open(targetUrl, '_blank', 'noopener');
+      } else {
+        showToast('Anda sudah berada di halaman penuh (tab baru URL aktif di Vercel/localhost).', 'info');
+      }
+    }
+
+    function openDiagnosisPage(kode, forceMode = null) {
+      const mode = forceMode || sdkiOpenMode;
+      if (mode === 'newtab' && canUseRealNewTab()) {
+        const targetUrl = `${location.origin}${location.pathname}?dx=${encodeURIComponent(kode)}`;
+        window.open(targetUrl, '_blank', 'noopener');
+        return;
+      }
+
+      const item = sdkiData.find(d => d.kode === kode);
+      if (!item) {
+        showToast(`Diagnosis ${kode} tidak ditemukan.`, 'error');
+        return;
+      }
+
+      if (canUseRealNewTab()) {
+        try { history.pushState({ dx: kode }, '', `?dx=${encodeURIComponent(kode)}`); } catch (e) {}
+      }
+      renderDiagnosisPage(item, false);
+    }
+
+    // Alias kompatibilitas
+    function openSdkiDetailModal(kode) {
+      openDiagnosisPage(kode, 'page');
+    }
+
+    async function openDiagnosisStandaloneFromUrl(kode) {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('dx-standalone-view').classList.remove('hidden');
+      document.getElementById('dx-loading-state').classList.remove('hidden');
+      document.getElementById('dx-content-wrap').classList.add('hidden');
+
+      if (supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient
+            .from('sdki_master')
+            .select('*')
+            .eq('kode', kode)
+            .maybeSingle();
+          if (!error && data) {
+            const [normalized] = normalizeSdkiDataset([data]);
+            renderDiagnosisPage(normalized, true);
+            return;
+          }
+        } catch (e) {}
+      }
+
+      const localHit = sdkiData.find(d => d.kode.toUpperCase() === kode.toUpperCase());
+      if (localHit) {
+        renderDiagnosisPage(localHit, true);
+      } else {
+        document.getElementById('dx-loading-state').classList.add('hidden');
+        document.getElementById('dx-content-wrap').classList.remove('hidden');
+        document.getElementById('modal-sdki-title').textContent = `Diagnosis ${kode} Tidak Ditemukan`;
+        document.getElementById('modal-3s-body').innerHTML = `<div class="p-6 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-200 text-sm">Kode diagnosis <strong>${escapeHtml(kode)}</strong> belum tersedia di database.</div>`;
+      }
+    }
+
+    function renderDiagnosisPage(item, keepStandalone) {
+      activeSdkiItem = item;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('dx-standalone-view').classList.remove('hidden');
+      document.getElementById('dx-loading-state').classList.add('hidden');
+      document.getElementById('dx-content-wrap').classList.remove('hidden');
+      document.getElementById('dx-admin-editor').classList.add('hidden');
+
+      document.getElementById('dx-top-kode').textContent = item.kode;
+      document.getElementById('dx-top-name').textContent = item.diagnosis;
       document.getElementById('modal-sdki-kode').textContent = item.kode;
       document.getElementById('modal-sdki-kat').textContent = `${item.kategori} • ${item.subkategori}`;
       document.getElementById('modal-sdki-title').textContent = item.diagnosis;
+      document.getElementById('dx-hero-def').textContent = item.definisi || 'Definisi belum tersedia.';
+      document.getElementById('dx-source-chip').textContent = sdkiSourceLabel;
       document.getElementById('count-tab-slki').textContent = item.slki.length;
       document.getElementById('count-tab-siki').textContent = item.siki.length;
 
-      document.getElementById('modal-sdki-detail').classList.remove('hidden');
+      document.getElementById('dx-back-btn').innerHTML = keepStandalone && !currentUser
+        ? '<i class="fa-solid fa-house"></i> <span>Buka Portal LMS</span>'
+        : '<i class="fa-solid fa-arrow-left"></i> <span>Kembali</span>';
+
+      // Tampilkan tombol Edit DB untuk Admin
+      const editBtn = document.getElementById('dx-admin-edit-btn');
+      if (editBtn) {
+        if (currentUser?.role === 'admin') editBtn.classList.remove('hidden');
+        else editBtn.classList.add('hidden');
+      }
+
+      const d = item.detil_sdki;
+      const etiologiCount = d.penyebab.length + d.faktorrisiko.length;
+      const tandaCount = d.gtmayorsubj.length + d.gtmayorobj.length + d.gtminorsubj.length + d.gtminorobj.length;
+      const sikiWithActs = item.siki.filter(s => (s.observasi.length + s.terapeutik.length + s.edukasi.length + s.kolaborasi.length) > 0).length;
+
+      document.getElementById('dx-hero-stats').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-white/10">
+          <span class="text-teal-200 block text-[11px]">Penyebab / Risiko</span>
+          <strong class="text-base">${etiologiCount} item</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white/10">
+          <span class="text-teal-200 block text-[11px]">Tanda &amp; Gejala</span>
+          <strong class="text-base">${tandaCount} item</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white/10">
+          <span class="text-teal-200 block text-[11px]">Luaran SLKI</span>
+          <strong class="text-base">${item.slki.length} luaran</strong>
+        </div>
+        <div class="p-2.5 rounded-xl bg-white/10">
+          <span class="text-teal-200 block text-[11px]">Intervensi SIKI (OTEK)</span>
+          <strong class="text-base">${sikiWithActs}/${item.siki.length} lengkap</strong>
+        </div>
+      `;
+
+      // Update judul tab browser
+      document.title = `${item.kode} — ${item.diagnosis} | Catatan Ners Pro`;
+
+      // Navigasi prev/next
+      const idx = filteredSdki.findIndex(x => x.kode === item.kode);
+      const prevBtn = document.getElementById('dx-prev-btn');
+      const nextBtn = document.getElementById('dx-next-btn');
+      if (prevBtn) prevBtn.disabled = idx <= 0;
+      if (nextBtn) nextBtn.disabled = idx === -1 || idx >= filteredSdki.length - 1;
+      if (prevBtn) prevBtn.classList.toggle('opacity-40', idx <= 0);
+      if (nextBtn) nextBtn.classList.toggle('opacity-40', idx === -1 || idx >= filteredSdki.length - 1);
+
+      const innerSearch = document.getElementById('dx-inner-search');
+      if (innerSearch) innerSearch.value = '';
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       switch3sTab('sdki');
+    }
+
+    function navigateDxAdjacent(delta) {
+      if (!activeSdkiItem) return;
+      const list = filteredSdki.length > 0 ? filteredSdki : sdkiData;
+      const idx = list.findIndex(x => x.kode === activeSdkiItem.kode);
+      const nextIdx = idx + delta;
+      if (idx === -1 || nextIdx < 0 || nextIdx >= list.length) return;
+      openDiagnosisPage(list[nextIdx].kode, 'page');
+    }
+
+    function closeDiagnosisPage(fromPopState = false) {
+      document.getElementById('dx-standalone-view').classList.add('hidden');
+      document.title = 'Catatan Ners Pro — LMS Keperawatan & Persiapan UKOM';
+      if (!fromPopState && canUseRealNewTab() && getDxCodeFromUrl()) {
+        try { history.pushState({}, '', location.pathname); } catch (e) {}
+      }
+      if (currentUser) {
+        document.getElementById('app-shell').classList.remove('hidden');
+        navigateTo('sdki');
+      } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+      }
     }
 
     function switch3sTab(tab) {
       active3sTab = tab;
-      ['sdki', 'slki', 'siki'].forEach(t => {
+      ['sdki', 'slki', 'siki', 'all'].forEach(t => {
         const btn = document.getElementById(`tab-3s-${t}`);
+        if (!btn) return;
         if (t === tab) {
-          btn.className = 'tab-3s-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-brand-600 text-brand-700 dark:text-brand-300 bg-white dark:bg-slate-900';
+          btn.className = 'tab-3s-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-white dark:bg-slate-700 text-brand-700 dark:text-brand-300 shadow-sm';
         } else {
-          btn.className = 'tab-3s-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
+          btn.className = 'tab-3s-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
         }
       });
 
-      const body = document.getElementById('modal-3s-body');
-      if (!activeSdkiItem) return;
+      const innerBar = document.getElementById('dx-inner-filter-bar');
+      if (innerBar) {
+        if (tab === 'slki' || tab === 'siki' || tab === 'all') innerBar.classList.remove('hidden');
+        else innerBar.classList.add('hidden');
+      }
 
-      if (tab === 'sdki') {
+      refreshCurrentDxTab();
+    }
+
+    function refreshCurrentDxTab() {
+      const body = document.getElementById('modal-3s-body');
+      if (!activeSdkiItem || !body) return;
+      const q = (document.getElementById('dx-inner-search')?.value || '').trim().toLowerCase();
+
+      if (active3sTab === 'sdki') {
         body.innerHTML = renderSdkiTabContent(activeSdkiItem);
-      } else if (tab === 'slki') {
-        body.innerHTML = renderSlkiTabContent(activeSdkiItem);
-      } else if (tab === 'siki') {
-        body.innerHTML = renderSikiTabContent(activeSdkiItem);
+      } else if (active3sTab === 'slki') {
+        body.innerHTML = renderSlkiTabContent(activeSdkiItem, q);
+      } else if (active3sTab === 'siki') {
+        body.innerHTML = renderSikiTabContent(activeSdkiItem, q);
+      } else if (active3sTab === 'all') {
+        body.innerHTML = `
+          <div class="space-y-8">
+            <div>
+              <h2 class="text-lg font-extrabold text-brand-700 dark:text-brand-300 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-stethoscope"></i> 1. Diagnosis Keperawatan (SDKI)
+              </h2>
+              ${renderSdkiTabContent(activeSdkiItem)}
+            </div>
+            <div class="pt-6 border-t border-slate-200 dark:border-slate-800">
+              <h2 class="text-lg font-extrabold text-indigo-700 dark:text-indigo-300 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-bullseye"></i> 2. Luaran Keperawatan (SLKI)
+              </h2>
+              ${renderSlkiTabContent(activeSdkiItem, q)}
+            </div>
+            <div class="pt-6 border-t border-slate-200 dark:border-slate-800">
+              <h2 class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-hand-holding-medical"></i> 3. Intervensi Keperawatan (SIKI)
+              </h2>
+              ${renderSikiTabContent(activeSdkiItem, q)}
+            </div>
+          </div>
+        `;
       }
     }
 
-    function renderBulletSection(title, items, badgeColorClass = 'bg-slate-100 text-slate-700') {
-      const valid = cleanSikiList(items);
+    function toggleAllDxDetails(open) {
+      document.querySelectorAll('#modal-3s-body details').forEach(det => { det.open = open; });
+    }
+
+    function renderBulletSection(title, items, badgeColorClass = 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200') {
+      const valid = toCleanList(items);
       if (valid.length === 0) return '';
       return `
-        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
-          <div class="flex items-center justify-between mb-2.5">
-            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">${escapeHtml(title)}</h4>
+        <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="font-extrabold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-200">${escapeHtml(title)}</h4>
             <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${badgeColorClass}">${valid.length} item</span>
           </div>
-          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 list-disc pl-5">
+          <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 list-disc pl-5 leading-relaxed">
             ${valid.map(v => `<li>${escapeHtml(v)}</li>`).join('')}
           </ul>
         </div>
@@ -2345,40 +3183,53 @@
 
     function renderSdkiTabContent(item) {
       const d = item.detil_sdki;
-      const hasMayor = cleanSikiList(d.gtmayorsubj).length > 0 || cleanSikiList(d.gtmayorobj).length > 0;
-      const hasMinor = cleanSikiList(d.gtminorsubj).length > 0 || cleanSikiList(d.gtminorobj).length > 0;
+      const hasEtiologi = d.penyebab.length > 0 || d.faktorrisiko.length > 0;
+      const hasMayor = d.gtmayorsubj.length > 0 || d.gtmayorobj.length > 0;
+      const hasMinor = d.gtminorsubj.length > 0 || d.gtminorobj.length > 0;
+      const hasKondisi = d.kondisi.length > 0;
+      const hasAnyExtra = Array.isArray(d.extra) && d.extra.length > 0;
+      const isEmptyDetil = !hasEtiologi && !hasMayor && !hasMinor && !hasKondisi && !hasAnyExtra;
 
       return `
         <div class="space-y-4">
-          <!-- Definisi -->
-          <div class="p-4 rounded-2xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200/70 dark:border-brand-800/60">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-brand-700 dark:text-brand-300 mb-1">Definisi Diagnosis</h4>
-            <p class="text-sm leading-relaxed text-slate-800 dark:text-slate-100">${escapeHtml(item.definisi || 'Tidak ada definisi.')}</p>
+          <!-- Definisi (Kontras Tinggi di Light & Dark Mode) -->
+          <div class="p-5 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-teal-800 dark:text-teal-300 mb-1.5">Definisi Diagnosis</h4>
+            <p class="text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-100">${escapeHtml(item.definisi || 'Tidak ada definisi.')}</p>
           </div>
 
+          ${isEmptyDetil ? `
+            <div class="p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs sm:text-sm text-amber-900 dark:text-amber-200 space-y-2">
+              <p class="font-bold flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> Rincian etiologi / tanda &amp; gejala belum terisi pada baris database ini.</p>
+              <p>Kemungkinan kolom <code>detil_sdki</code> pada tabel <code>sdki_master</code> di Supabase masih kosong akibat unggahan JSON versi lama. ${currentUser?.role === 'admin' ? 'Klik tombol <strong>Edit DB</strong> di kanan atas untuk langsung melengkapi dan menyimpannya ke database.' : 'Silakan hubungi Admin untuk melengkapi atau menyinkronkan ulang tabel <code>sdki_master</code>.'}</p>
+            </div>
+          ` : ''}
+
           <!-- Penyebab / Faktor Risiko -->
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${renderBulletSection('Penyebab / Etiologi', d.penyebab, 'bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300')}
-            ${renderBulletSection('Faktor Risiko', d.faktorrisiko, 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300')}
-          </div>
+          ${hasEtiologi ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${renderBulletSection('Penyebab / Etiologi', d.penyebab, 'bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200')}
+              ${renderBulletSection('Faktor Risiko', d.faktorrisiko, 'bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200')}
+            </div>
+          ` : ''}
 
           <!-- Gejala & Tanda Mayor -->
           ${hasMayor ? `
-            <div class="p-4 rounded-2xl border border-rose-200/80 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 space-y-3">
+            <div class="p-5 rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/35 space-y-3">
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
-                <i class="fa-solid fa-circle-exclamation"></i> Gejala &amp; Tanda Mayor (Wajib ≥ 80% untuk validasi diagnosis)
+                <i class="fa-solid fa-circle-exclamation"></i> Gejala &amp; Tanda Mayor (≥ 80% validasi diagnosis)
               </h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                  <p class="text-xs font-bold text-slate-500 uppercase mb-1.5">Subjektif</p>
-                  ${cleanSikiList(d.gtmayorsubj).length
-                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm">${cleanSikiList(d.gtmayorsubj).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-slate-800">
+                  <p class="text-xs font-bold text-rose-700 dark:text-rose-300 uppercase mb-2">Subjektif</p>
+                  ${d.gtmayorsubj.length
+                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm text-slate-800 dark:text-slate-100">${d.gtmayorsubj.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
                     : `<p class="text-xs italic text-slate-400">Tidak tersedia</p>`}
                 </div>
-                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                  <p class="text-xs font-bold text-slate-500 uppercase mb-1.5">Objektif</p>
-                  ${cleanSikiList(d.gtmayorobj).length
-                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm">${cleanSikiList(d.gtmayorobj).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-slate-800">
+                  <p class="text-xs font-bold text-rose-700 dark:text-rose-300 uppercase mb-2">Objektif</p>
+                  ${d.gtmayorobj.length
+                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm text-slate-800 dark:text-slate-100">${d.gtmayorobj.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
                     : `<p class="text-xs italic text-slate-400">Tidak tersedia</p>`}
                 </div>
               </div>
@@ -2387,21 +3238,21 @@
 
           <!-- Gejala & Tanda Minor -->
           ${hasMinor ? `
-            <div class="p-4 rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
+            <div class="p-5 rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/70 dark:bg-indigo-950/35 space-y-3">
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
                 <i class="fa-solid fa-circle-info"></i> Gejala &amp; Tanda Minor
               </h4>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                  <p class="text-xs font-bold text-slate-500 uppercase mb-1.5">Subjektif</p>
-                  ${cleanSikiList(d.gtminorsubj).length
-                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm">${cleanSikiList(d.gtminorsubj).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
+                  <p class="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase mb-2">Subjektif</p>
+                  ${d.gtminorsubj.length
+                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm text-slate-800 dark:text-slate-100">${d.gtminorsubj.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
                     : `<p class="text-xs italic text-slate-400">Tidak tersedia</p>`}
                 </div>
-                <div class="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
-                  <p class="text-xs font-bold text-slate-500 uppercase mb-1.5">Objektif</p>
-                  ${cleanSikiList(d.gtminorobj).length
-                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm">${cleanSikiList(d.gtminorobj).map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
+                <div class="p-4 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800">
+                  <p class="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase mb-2">Objektif</p>
+                  ${d.gtminorobj.length
+                    ? `<ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm text-slate-800 dark:text-slate-100">${d.gtminorobj.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`
                     : `<p class="text-xs italic text-slate-400">Tidak tersedia</p>`}
                 </div>
               </div>
@@ -2409,7 +3260,10 @@
           ` : ''}
 
           <!-- Kondisi Klinis Terkait -->
-          ${renderBulletSection('Kondisi Klinis Terkait', d.kondisi, 'bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-300')}
+          ${renderBulletSection('Kondisi Klinis Terkait', d.kondisi, 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200')}
+
+          <!-- Properti Tambahan (jika ada struktur tak terduga dari database) -->
+          ${hasAnyExtra ? d.extra.map(ex => renderBulletSection(ex.label, ex.items)).join('') : ''}
         </div>
       `;
     }
@@ -2417,28 +3271,28 @@
     function renderSlkiCardItem(slki, openByDefault = false) {
       return `
         <details ${openByDefault ? 'open' : ''} class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-          <summary class="cursor-pointer p-4 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-3 transition">
+          <summary class="cursor-pointer p-4 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-3 transition">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 font-mono font-bold text-xs">
                 ${escapeHtml(slki.kode)}
               </span>
               <span class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHtml(slki.luaran)}</span>
               ${slki.utama
-                ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 text-[10px] font-bold"><i class="fa-solid fa-star mr-1"></i>LUARAN UTAMA</span>'
-                : '<span class="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">Tambahan</span>'}
+                ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/70 dark:text-amber-300 text-[10px] font-bold"><i class="fa-solid fa-star mr-1"></i>LUARAN UTAMA</span>'
+                : '<span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-semibold">Tambahan</span>'}
             </div>
             <i class="fa-solid fa-chevron-down text-slate-400 chevron-rotate transition-transform"></i>
           </summary>
 
           <div class="p-4 sm:p-5 space-y-4 border-t border-slate-200 dark:border-slate-800">
             <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-              <div class="md:col-span-8 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-                <span class="text-[11px] font-bold uppercase text-slate-400 block mb-1">Definisi Luaran</span>
-                <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(slki.definisi || '-')}</p>
+              <div class="md:col-span-8 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                <span class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 block mb-1">Definisi Luaran</span>
+                <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed">${escapeHtml(slki.definisi || '-')}</p>
               </div>
-              <div class="md:col-span-4 p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 flex flex-col justify-center">
-                <span class="text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block mb-1">Ekspektasi</span>
-                <p class="text-base font-extrabold text-emerald-800 dark:text-emerald-300">${escapeHtml(slki.ekspetasi || '-')}</p>
+              <div class="md:col-span-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 flex flex-col justify-center">
+                <span class="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400 block mb-1">Ekspektasi</span>
+                <p class="text-base font-extrabold text-emerald-800 dark:text-emerald-200">${escapeHtml(slki.ekspetasi || '-')}</p>
               </div>
             </div>
 
@@ -2466,13 +3320,13 @@
                           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
                             <td class="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">
                               ${escapeHtml(det.kriteriahasil)}
-                              ${det.utama ? '<span class="ml-1.5 inline-flex items-center px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 text-[10px] font-bold" title="Kriteria Utama">* Utama</span>' : ''}
+                              ${det.utama ? '<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 text-[10px] font-bold" title="Kriteria Utama">* Utama</span>' : ''}
                             </td>
-                            <td class="py-2 px-2 text-center font-mono text-slate-400">1</td>
-                            <td class="py-2 px-2 text-center font-mono text-slate-400">2</td>
-                            <td class="py-2 px-2 text-center font-mono text-slate-400">3</td>
-                            <td class="py-2 px-2 text-center font-mono text-slate-400">4</td>
-                            <td class="py-2 px-2 text-center font-mono font-bold text-emerald-600">5</td>
+                            <td class="py-2 px-2 text-center font-mono text-slate-500">1</td>
+                            <td class="py-2 px-2 text-center font-mono text-slate-500">2</td>
+                            <td class="py-2 px-2 text-center font-mono text-slate-500">3</td>
+                            <td class="py-2 px-2 text-center font-mono text-slate-500">4</td>
+                            <td class="py-2 px-2 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400">5</td>
                           </tr>
                         `).join('')}
                       </tbody>
@@ -2486,12 +3340,13 @@
       `;
     }
 
-    function renderSlkiTabContent(item) {
-      const utamaList = item.slki.filter(s => s.utama);
-      const tambahanList = item.slki.filter(s => !s.utama);
+    function renderSlkiTabContent(item, query = '') {
+      const list = item.slki.filter(s => !query || s.kode.toLowerCase().includes(query) || s.luaran.toLowerCase().includes(query) || s.definisi.toLowerCase().includes(query));
+      const utamaList = list.filter(s => s.utama);
+      const tambahanList = list.filter(s => !s.utama);
 
-      if (item.slki.length === 0) {
-        return '<p class="text-sm text-slate-500 italic">Belum ada data luaran SLKI tertaut pada diagnosis ini.</p>';
+      if (list.length === 0) {
+        return `<p class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500 italic">${query ? 'Tidak ada luaran yang cocok.' : 'Belum ada data luaran SLKI tertaut pada diagnosis ini.'}</p>`;
       }
 
       return `
@@ -2501,7 +3356,7 @@
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <i class="fa-solid fa-star"></i> Luaran Utama (${utamaList.length})
               </h4>
-              ${utamaList.map((s, idx) => renderSlkiCardItem(s, idx === 0)).join('')}
+              ${utamaList.map((s, idx) => renderSlkiCardItem(s, idx === 0 || !!query)).join('')}
             </div>
           ` : ''}
 
@@ -2510,7 +3365,7 @@
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <i class="fa-regular fa-circle"></i> Luaran Tambahan (${tambahanList.length})
               </h4>
-              ${tambahanList.map(s => renderSlkiCardItem(s, false)).join('')}
+              ${tambahanList.map(s => renderSlkiCardItem(s, !!query)).join('')}
             </div>
           ` : ''}
         </div>
@@ -2520,11 +3375,11 @@
     function renderSikiActionBlock(label, icon, colorClasses, actions) {
       if (!actions || actions.length === 0) return '';
       return `
-        <div class="p-3.5 rounded-xl border ${colorClasses}">
+        <div class="p-4 rounded-xl border ${colorClasses}">
           <h6 class="text-xs font-extrabold uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <i class="fa-solid ${icon}"></i> ${label}
+            <i class="fa-solid ${icon}"></i> ${label} <span class="ml-auto text-[10px] opacity-75">${actions.length}</span>
           </h6>
-          <ul class="list-disc pl-4 space-y-1 text-xs sm:text-sm leading-relaxed">
+          <ul class="list-disc pl-4 space-y-1.5 text-xs sm:text-sm leading-relaxed">
             ${actions.map(act => `<li>${escapeHtml(act)}</li>`).join('')}
           </ul>
         </div>
@@ -2532,44 +3387,59 @@
     }
 
     function renderSikiCardItem(siki, openByDefault = false) {
+      const totalActs = siki.observasi.length + siki.terapeutik.length + siki.edukasi.length + siki.kolaborasi.length;
       return `
         <details ${openByDefault ? 'open' : ''} class="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-          <summary class="cursor-pointer p-4 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-3 transition">
+          <summary class="cursor-pointer p-4 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between gap-3 transition">
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-mono font-bold text-xs">
                 ${escapeHtml(siki.kode)}
               </span>
               <span class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHtml(siki.intervensi)}</span>
               ${siki.utama
-                ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 text-[10px] font-bold"><i class="fa-solid fa-star mr-1"></i>INTERVENSI UTAMA</span>'
-                : '<span class="px-2 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-semibold">Pendukung</span>'}
+                ? '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/70 dark:text-amber-300 text-[10px] font-bold"><i class="fa-solid fa-star mr-1"></i>UTAMA</span>'
+                : '<span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-semibold">Pendukung</span>'}
+              <span class="px-2 py-0.5 rounded-md ${totalActs > 0 ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300'} text-[10px] font-bold">
+                ${totalActs > 0 ? `${totalActs} tindakan` : 'OTEK kosong di DB'}
+              </span>
             </div>
             <i class="fa-solid fa-chevron-down text-slate-400 chevron-rotate transition-transform"></i>
           </summary>
 
           <div class="p-4 sm:p-5 space-y-4 border-t border-slate-200 dark:border-slate-800">
-            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50">
-              <span class="text-[11px] font-bold uppercase text-slate-400 block mb-1">Definisi Intervensi</span>
-              <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(siki.definisi || '-')}</p>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+              <span class="text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400 block mb-1">Definisi Intervensi</span>
+              <p class="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed">${escapeHtml(siki.definisi || '-')}</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              ${renderSikiActionBlock('Observasi', 'fa-eye', 'bg-sky-50/60 dark:bg-sky-950/20 border-sky-200/80 dark:border-sky-900/60 text-sky-950 dark:text-sky-100', siki.observasi)}
-              ${renderSikiActionBlock('Terapeutik', 'fa-hand-holding-heart', 'bg-teal-50/60 dark:bg-teal-950/20 border-teal-200/80 dark:border-teal-900/60 text-teal-950 dark:text-teal-100', siki.terapeutik)}
-              ${renderSikiActionBlock('Edukasi', 'fa-chalkboard-user', 'bg-amber-50/60 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/60 text-amber-950 dark:text-amber-100', siki.edukasi)}
-              ${renderSikiActionBlock('Kolaborasi', 'fa-user-doctor', 'bg-purple-50/60 dark:bg-purple-950/20 border-purple-200/80 dark:border-purple-900/60 text-purple-950 dark:text-purple-100', siki.kolaborasi)}
-            </div>
+            ${totalActs > 0 ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${renderSikiActionBlock('Observasi', 'fa-eye', 'bg-sky-50/90 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-slate-800 dark:text-sky-100', siki.observasi)}
+                ${renderSikiActionBlock('Terapeutik', 'fa-hand-holding-heart', 'bg-teal-50/90 dark:bg-teal-950/40 border-teal-200 dark:border-teal-800 text-slate-800 dark:text-teal-100', siki.terapeutik)}
+                ${renderSikiActionBlock('Edukasi', 'fa-chalkboard-user', 'bg-amber-50/90 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-slate-800 dark:text-amber-100', siki.edukasi)}
+                ${renderSikiActionBlock('Kolaborasi', 'fa-user-doctor', 'bg-purple-50/90 dark:bg-purple-950/40 border-purple-200 dark:border-purple-800 text-slate-800 dark:text-purple-100', siki.kolaborasi)}
+              </div>
+            ` : `
+              <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+                <i class="fa-solid fa-circle-info mr-1.5"></i> Rincian tindakan <strong>Observasi, Terapeutik, Edukasi, Kolaborasi</strong> untuk <strong>${escapeHtml(siki.kode)}</strong> tidak tersimpan pada baris database Supabase saat ini.
+              </div>
+            `}
           </div>
         </details>
       `;
     }
 
-    function renderSikiTabContent(item) {
-      const utamaList = item.siki.filter(s => s.utama);
-      const pendukungList = item.siki.filter(s => !s.utama);
+    function renderSikiTabContent(item, query = '') {
+      const list = item.siki.filter(s => {
+        if (!query) return true;
+        const pool = [s.kode, s.intervensi, s.definisi, ...s.observasi, ...s.terapeutik, ...s.edukasi, ...s.kolaborasi].join(' ').toLowerCase();
+        return pool.includes(query);
+      });
+      const utamaList = list.filter(s => s.utama);
+      const pendukungList = list.filter(s => !s.utama);
 
-      if (item.siki.length === 0) {
-        return '<p class="text-sm text-slate-500 italic">Belum ada data intervensi SIKI tertaut pada diagnosis ini.</p>';
+      if (list.length === 0) {
+        return `<p class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm text-slate-500 italic">${query ? 'Tidak ada intervensi yang cocok.' : 'Belum ada data intervensi SIKI tertaut pada diagnosis ini.'}</p>`;
       }
 
       return `
@@ -2579,7 +3449,7 @@
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <i class="fa-solid fa-star"></i> Intervensi Utama (${utamaList.length})
               </h4>
-              ${utamaList.map((s, idx) => renderSikiCardItem(s, idx === 0)).join('')}
+              ${utamaList.map((s, idx) => renderSikiCardItem(s, idx === 0 || !!query)).join('')}
             </div>
           ` : ''}
 
@@ -2588,32 +3458,100 @@
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                 <i class="fa-regular fa-circle"></i> Intervensi Pendukung (${pendukungList.length})
               </h4>
-              ${pendukungList.map(s => renderSikiCardItem(s, false)).join('')}
+              ${pendukungList.map(s => renderSikiCardItem(s, !!query)).join('')}
             </div>
           ` : ''}
         </div>
       `;
     }
 
+    // Inline Admin Editor langsung ke tabel sdki_master Supabase
+    function toggleDxAdminEdit() {
+      const panel = document.getElementById('dx-admin-editor');
+      if (!panel || !activeSdkiItem) return;
+      const isOpening = panel.classList.contains('hidden');
+      if (isOpening) {
+        const d = activeSdkiItem.detil_sdki;
+        document.getElementById('edit-dx-definisi').value = activeSdkiItem.definisi || '';
+        document.getElementById('edit-dx-penyebab').value = d.penyebab.join('\n');
+        document.getElementById('edit-dx-risiko').value = d.faktorrisiko.join('\n');
+        document.getElementById('edit-dx-mayorsubj').value = d.gtmayorsubj.join('\n');
+        document.getElementById('edit-dx-mayorobj').value = d.gtmayorobj.join('\n');
+        document.getElementById('edit-dx-minorsubj').value = d.gtminorsubj.join('\n');
+        document.getElementById('edit-dx-minorobj').value = d.gtminorobj.join('\n');
+        document.getElementById('edit-dx-kondisi').value = d.kondisi.join('\n');
+        panel.classList.remove('hidden');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    async function saveDxToSupabase() {
+      if (!activeSdkiItem) return;
+      const splitLines = (id) => document.getElementById(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const updated = {
+        ...activeSdkiItem,
+        definisi: document.getElementById('edit-dx-definisi').value.trim(),
+        detil_sdki: {
+          penyebab: splitLines('edit-dx-penyebab'),
+          faktorrisiko: splitLines('edit-dx-risiko'),
+          gtmayorsubj: splitLines('edit-dx-mayorsubj'),
+          gtmayorobj: splitLines('edit-dx-mayorobj'),
+          gtminorsubj: splitLines('edit-dx-minorsubj'),
+          gtminorobj: splitLines('edit-dx-minorobj'),
+          kondisi: splitLines('edit-dx-kondisi'),
+          extra: activeSdkiItem.detil_sdki.extra || []
+        }
+      };
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient.from('sdki_master').upsert({
+            kode: updated.kode,
+            kategori: updated.kategori,
+            subkategori: updated.subkategori,
+            diagnosis: updated.diagnosis,
+            definisi: updated.definisi,
+            detil_sdki: updated.detil_sdki,
+            slki: updated.slki,
+            siki: updated.siki,
+            updated_at: new Date().toISOString()
+          }, { onConflict: 'kode' });
+          if (error) throw error;
+          showToast(`Data ${updated.kode} berhasil diperbarui langsung di Supabase!`, 'success');
+        } catch (err) {
+          showToast(`Gagal menyimpan ke Supabase: ${err.message}`, 'error');
+          return;
+        }
+      } else {
+        showToast(`Disimpan sementara di memori lokal (hubungkan Supabase untuk permanen).`, 'warning');
+      }
+
+      const idx = sdkiData.findIndex(x => x.kode === updated.kode);
+      if (idx >= 0) sdkiData[idx] = updated;
+      const fIdx = filteredSdki.findIndex(x => x.kode === updated.kode);
+      if (fIdx >= 0) filteredSdki[fIdx] = updated;
+      renderSdkiGrid();
+      renderDiagnosisPage(updated, isStandaloneTabLaunch);
+    }
+
     function copyAskepSummary() {
       if (!activeSdkiItem) return;
       const d = activeSdkiItem;
+      const etio = [...d.detil_sdki.penyebab, ...d.detil_sdki.faktorrisiko].map(x => `- ${x}`).join('\n');
       const slkiText = d.slki.map(s => `- [${s.kode}] ${s.luaran} (${s.utama ? 'Utama' : 'Tambahan'}, Ekspektasi: ${s.ekspetasi})`).join('\n');
       const sikiText = d.siki.map(s => `- [${s.kode}] ${s.intervensi} (${s.utama ? 'Utama' : 'Pendukung'})`).join('\n');
-      const summary = `DIAGNOSIS SDKI: [${d.kode}] ${d.diagnosis}\nKategori: ${d.kategori} - ${d.subkategori}\nDefinisi: ${d.definisi}\n\nLUARAN SLKI:\n${slkiText}\n\nINTERVENSI SIKI:\n${sikiText}`;
+      const summary = `DIAGNOSIS SDKI: [${d.kode}] ${d.diagnosis}\nKategori: ${d.kategori} - ${d.subkategori}\nDefinisi: ${d.definisi}${etio ? `\n\nPENYEBAB / FAKTOR RISIKO:\n${etio}` : ''}\n\nLUARAN SLKI:\n${slkiText}\n\nINTERVENSI SIKI:\n${sikiText}`;
       copyTextFallback(summary, 'Ringkasan Askep 3S berhasil disalin!');
     }
 
     /**
      * ============================================================================
-     * SUPABASE 5-TABLE SQL SCHEMA, UPLOAD JSON UTUH, & EXPORT SQL SEED
+     * SUPABASE 5-TABLE SQL SCHEMA, DIRECT DATABASE SYNC (TANPA UPLOAD JSON)
      * ============================================================================
      */
-    const SQL_5_TABLES_SCHEMA = `-- ============================================================================
--- SKEMA 5 TABEL POSTGRESQL SUPABASE UNTUK CATATAN NERS PRO
--- Jalankan script ini di Supabase SQL Editor sebelum Push JSON / Deploy Vercel
--- ============================================================================
-
+    const SQL_5_TABLES_SCHEMA = `-- SKEMA 5 TABEL POSTGRESQL SUPABASE UNTUK CATATAN NERS PRO
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- 1. Tabel Peserta Tryout UKOM
@@ -2646,7 +3584,7 @@ CREATE TABLE IF NOT EXISTS public.soal_ukom (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 4. Tabel Master SDKI - SLKI - SIKI (Struktur JSON Normalisasi Penuh)
+-- 4. Tabel Master SDKI - SLKI - SIKI
 CREATE TABLE IF NOT EXISTS public.sdki_master (
   kode TEXT PRIMARY KEY,
   kategori TEXT NOT NULL,
@@ -2659,39 +3597,82 @@ CREATE TABLE IF NOT EXISTS public.sdki_master (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 5. Tabel Materi Keperawatan & EKG
+CREATE INDEX IF NOT EXISTS idx_sdki_master_kategori ON public.sdki_master (kategori);
+CREATE INDEX IF NOT EXISTS idx_sdki_master_subkategori ON public.sdki_master (subkategori);
+
+-- 5. Tabel Materi LMS
 CREATE TABLE IF NOT EXISTS public.materi_lms (
   id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
   judul TEXT NOT NULL,
   kategori TEXT NOT NULL,
   ringkasan TEXT,
+  pengantar TEXT,
   pdf_url TEXT,
   video_url TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Aktifkan RLS & Kebijakan Akses Publik Baca (Sesuaikan untuk produksi)
 ALTER TABLE public.peserta ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pengumuman ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.soal_ukom ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.sdki_master ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.materi_lms ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Public read peserta" ON public.peserta FOR SELECT USING (true);
-CREATE POLICY "Public read pengumuman" ON public.pengumuman FOR SELECT USING (true);
-CREATE POLICY "Public read soal" ON public.soal_ukom FOR SELECT USING (true);
-CREATE POLICY "Public read sdki" ON public.sdki_master FOR SELECT USING (true);
-CREATE POLICY "Admin write sdki" ON public.sdki_master FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "Public read materi" ON public.materi_lms FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Public read peserta" ON public.peserta;
+DROP POLICY IF EXISTS "Admin manage peserta" ON public.peserta;
+CREATE POLICY "Public read peserta" ON public.peserta FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Admin manage peserta" ON public.peserta FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read pengumuman" ON public.pengumuman;
+DROP POLICY IF EXISTS "Admin manage pengumuman" ON public.pengumuman;
+CREATE POLICY "Public read pengumuman" ON public.pengumuman FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Admin manage pengumuman" ON public.pengumuman FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read soal" ON public.soal_ukom;
+DROP POLICY IF EXISTS "Admin manage soal" ON public.soal_ukom;
+CREATE POLICY "Public read soal" ON public.soal_ukom FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Admin manage soal" ON public.soal_ukom FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read sdki" ON public.sdki_master;
+DROP POLICY IF EXISTS "Admin write sdki" ON public.sdki_master;
+CREATE POLICY "Public read sdki" ON public.sdki_master FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Admin write sdki" ON public.sdki_master FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Public read materi" ON public.materi_lms;
+DROP POLICY IF EXISTS "Admin manage materi" ON public.materi_lms;
+CREATE POLICY "Public read materi" ON public.materi_lms FOR SELECT TO anon, authenticated USING (true);
+CREATE POLICY "Admin manage materi" ON public.materi_lms FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 `;
 
     function copySql5Tables() {
       copyTextFallback(SQL_5_TABLES_SCHEMA, 'Skema SQL 5 Tabel Supabase berhasil disalin!');
     }
 
-    function openPushJsonModal() {
+    function openDbSyncModal() {
       updateDashboardCounts();
-      document.getElementById('modal-push-json').classList.remove('hidden');
+      updateDbDiagnostics();
+      document.getElementById('modal-db-sync').classList.remove('hidden');
+    }
+
+    // Alias kompatibilitas
+    function openPushJsonModal() {
+      openDbSyncModal();
+    }
+
+    function updateSdkiSourceBanner(text) {
+      const el = document.getElementById('sdki-source-text');
+      if (el) el.innerHTML = `<i class="fa-solid fa-database text-brand-600"></i> ${escapeHtml(text)}`;
+    }
+
+    function updateDbDiagnostics() {
+      const diag = document.getElementById('db-diagnostics-detail');
+      if (!diag) return;
+      const missingDetil = sdkiData.filter(item =>
+        (item.detil_sdki.penyebab.length + item.detil_sdki.faktorrisiko.length + item.detil_sdki.gtmayorsubj.length + item.detil_sdki.gtmayorobj.length + item.detil_sdki.kondisi.length) === 0
+      ).length;
+      const totalSiki = sdkiData.reduce((a, d) => a + d.siki.length, 0);
+      const completeSiki = sdkiData.reduce((a, d) => a + d.siki.filter(s => (s.observasi.length + s.terapeutik.length + s.edukasi.length + s.kolaborasi.length) > 0).length, 0);
+      diag.innerHTML = `Kelengkapan: <strong>${sdkiData.length - missingDetil}/${sdkiData.length}</strong> SDKI memiliki detail etiologi/gejala • <strong>${completeSiki}/${totalSiki}</strong> SIKI memiliki tindakan OTEK.`;
     }
 
     function openSupabaseConfigModal() {
@@ -2701,7 +3682,7 @@ CREATE POLICY "Public read materi" ON public.materi_lms FOR SELECT USING (true);
       document.getElementById('modal-supabase-config').classList.remove('hidden');
     }
 
-    function saveSupabaseConfig() {
+    async function saveSupabaseConfig() {
       APP_CONFIG.SUPABASE_URL = document.getElementById('cfg-supabase-url').value.trim();
       APP_CONFIG.SUPABASE_ANON_KEY = document.getElementById('cfg-supabase-key').value.trim();
       APP_CONFIG.IS_PREVIEW = document.getElementById('cfg-is-preview').checked;
@@ -2712,34 +3693,96 @@ CREATE POLICY "Public read materi" ON public.materi_lms FOR SELECT USING (true);
 
       initSupabase();
       closeModal('modal-supabase-config');
-      showToast('Konfigurasi Supabase diperbarui!', 'success');
+      if (supabaseClient) {
+        await loadSdkiFromSupabase(true);
+      } else {
+        sdkiData = normalizeSdkiDataset(SAMPLE_RAW_SDKI_JSON);
+        filteredSdki = [...sdkiData];
+        sdkiSourceLabel = 'Preview Lokal';
+        populateSdkiFilters();
+        renderSdkiGrid();
+        updateDashboardCounts();
+        updateSdkiSourceBanner('Mode Preview Lokal aktif.');
+        showToast('Berpindah ke Mode Preview Lokal.', 'info');
+      }
     }
 
-    function handleJsonFileUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    async function loadSdkiFromSupabase(showFeedback = false) {
+      if (!supabaseClient) {
+        if (showFeedback) {
+          showToast('Supabase belum terhubung (Mode Preview aktif).', 'warning');
+          openSupabaseConfigModal();
+        }
+        return;
+      }
 
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          const normalized = normalizeSdkiDataset(parsed);
-          sdkiData = normalized;
+      const wrap = document.getElementById('push-progress-wrap');
+      const bar = document.getElementById('push-progress-bar');
+      const pct = document.getElementById('push-progress-pct');
+      const label = document.getElementById('push-progress-label');
+
+      try {
+        updateSdkiSourceBanner('Menarik seluruh diagnosis langsung dari Supabase sdki_master...');
+        if (wrap) {
+          wrap.classList.remove('hidden');
+          bar.style.width = '25%';
+          pct.textContent = '25%';
+          label.textContent = 'Membaca tabel sdki_master...';
+        }
+
+        const pageSize = 500;
+        let allRows = [];
+        let from = 0;
+        while (true) {
+          const { data, error } = await supabaseClient
+            .from('sdki_master')
+            .select('*')
+            .order('kode', { ascending: true })
+            .range(from, from + pageSize - 1);
+
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+          allRows = allRows.concat(data);
+          if (data.length < pageSize) break;
+          from += pageSize;
+        }
+
+        if (allRows.length > 0) {
+          sdkiData = normalizeSdkiDataset(allRows);
           filteredSdki = [...sdkiData];
+          sdkiSourceLabel = 'Supabase Live';
           populateSdkiFilters();
           renderSdkiGrid();
           updateDashboardCounts();
-          showToast(`Berhasil memuat & menormalisasi ${sdkiData.length} diagnosis dari ${file.name}!`, 'success');
-        } catch (err) {
-          showToast(`Gagal memproses JSON: ${err.message}`, 'error');
+          updateDbDiagnostics();
+          updateSdkiSourceBanner(`Supabase Live — ${sdkiData.length} diagnosis ditarik langsung dari tabel sdki_master.`);
+          if (showFeedback) showToast(`Berhasil memuat ${sdkiData.length} diagnosis langsung dari Supabase!`, 'success');
+        } else {
+          sdkiData = [];
+          filteredSdki = [];
+          sdkiSourceLabel = 'Supabase Kosong';
+          renderSdkiGrid();
+          updateDashboardCounts();
+          updateSdkiSourceBanner('Tabel sdki_master di Supabase masih kosong. Klik "Tanam 7 Data Standar" untuk mengisi awal.');
+          if (showFeedback) showToast('Tabel sdki_master di Supabase masih kosong.', 'warning');
         }
-      };
-      reader.readAsText(file);
+
+        if (wrap) {
+          bar.style.width = '100%';
+          pct.textContent = '100%';
+          label.textContent = `Selesai membaca ${sdkiData.length} diagnosis.`;
+          setTimeout(() => wrap.classList.add('hidden'), 1200);
+        }
+      } catch (err) {
+        updateSdkiSourceBanner(`Gagal membaca Supabase (${err.message}). Menampilkan data cadangan lokal.`);
+        if (wrap) wrap.classList.add('hidden');
+        if (showFeedback) showToast(`Gagal memuat dari Supabase: ${err.message}`, 'error');
+      }
     }
 
-    async function pushNormalizedDataToSupabase() {
+    async function seedEmbeddedSdkiToSupabase() {
       if (!supabaseClient) {
-        showToast('Hubungkan kredensial Supabase terlebih dahulu (nonaktifkan Mode Preview).', 'warning');
+        showToast('Hubungkan kredensial Supabase terlebih dahulu.', 'warning');
         openSupabaseConfigModal();
         return;
       }
@@ -2749,39 +3792,42 @@ CREATE POLICY "Public read materi" ON public.materi_lms FOR SELECT USING (true);
       const pct = document.getElementById('push-progress-pct');
       const label = document.getElementById('push-progress-label');
 
-      wrap.classList.remove('hidden');
-      const batchSize = 25;
-      const total = sdkiData.length;
+      const seedItems = normalizeSdkiDataset(SAMPLE_RAW_SDKI_JSON);
+      if (wrap) {
+        wrap.classList.remove('hidden');
+        bar.style.width = '30%';
+        pct.textContent = '30%';
+        label.textContent = `Menanam ${seedItems.length} data standar ke Supabase...`;
+      }
 
       try {
-        for (let i = 0; i < total; i += batchSize) {
-          const chunk = sdkiData.slice(i, i + batchSize).map(item => ({
-            kode: item.kode,
-            kategori: item.kategori,
-            subkategori: item.subkategori,
-            diagnosis: item.diagnosis,
-            definisi: item.definisi,
-            detil_sdki: item.detil_sdki,
-            slki: item.slki,
-            siki: item.siki
-          }));
+        const payload = seedItems.map(item => ({
+          kode: item.kode,
+          kategori: item.kategori,
+          subkategori: item.subkategori,
+          diagnosis: item.diagnosis,
+          definisi: item.definisi,
+          detil_sdki: item.detil_sdki,
+          slki: item.slki,
+          siki: item.siki,
+          updated_at: new Date().toISOString()
+        }));
 
-          const { error } = await supabaseClient
-            .from('sdki_master')
-            .upsert(chunk, { onConflict: 'kode' });
+        const { error } = await supabaseClient
+          .from('sdki_master')
+          .upsert(payload, { onConflict: 'kode' });
 
-          if (error) throw error;
-
-          const done = Math.min(i + batchSize, total);
-          const percent = Math.round((done / total) * 100);
-          bar.style.width = `${percent}%`;
-          pct.textContent = `${percent}%`;
-          label.textContent = `Mengunggah ${done} / ${total} diagnosis...`;
+        if (error) throw error;
+        if (wrap) {
+          bar.style.width = '100%';
+          pct.textContent = '100%';
+          label.textContent = 'Berhasil ditanam!';
         }
-
-        showToast(`Sukses! Seluruh ${total} entri SDKI-SLKI-SIKI tersinkronisasi ke Supabase.`, 'success');
+        showToast(`Sukses! ${seedItems.length} diagnosis standar (termasuk D.0040 lengkap) ditanam ke Supabase.`, 'success');
+        await loadSdkiFromSupabase(false);
       } catch (err) {
-        showToast(`Gagal push ke Supabase: ${err.message}`, 'error');
+        if (wrap) wrap.classList.add('hidden');
+        showToast(`Gagal menanam data ke Supabase: ${err.message}`, 'error');
       }
     }
 
