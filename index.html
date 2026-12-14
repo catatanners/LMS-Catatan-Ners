@@ -2,68 +2,74 @@
 <html lang="id" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Catatan Ners Pro — LMS Keperawatan &amp; Persiapan UKOM</title>
-  <meta name="description" content="Portal pembelajaran keperawatan klinis, referensi 3S (SDKI, SLKI, SIKI), simulator EKG 19 irama, pemeriksaan fisik lengkap, dan simulasi CBT UKOM." />
+  <meta name="description" content="Portal pembelajaran keperawatan klinis, referensi 3S (SDKI, SLKI, SIKI), simulator EKG 21 irama, pemeriksaan fisik lengkap, dan simulasi CBT UKOM." />
   <meta name="theme-color" content="#11223E" />
 
+  <!-- Favicon SVG & PWA Manifest Inline -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2311223E'/%3E%3Cpath d='M20 44V20h6l12 15V20h6v24h-6L26 29v15z' fill='%23F7C663'/%3E%3C/svg%3E" />
   <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Catatan%20Ners%20Pro%22%2C%22short_name%22%3A%22CatatanNers%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FAF7F2%22%2C%22theme_color%22%3A%22%2311223E%22%7D" />
 
+  <!-- Tipografi & Ikon -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
 
+  <!-- Tailwind CSS CDN dengan penjaga agar aman di preview sandbox -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
-            serif: ['"Fraunces"', 'Georgia', 'serif'],
-            script: ['"Caveat"', 'cursive']
-          },
-          colors: {
-            cream: '#FAF7F2',
-            sand: '#E5DFD6',
-            pillSand: '#F4E8D4',
-            navy: {
-              DEFAULT: '#11223E',
-              hover: '#1A3259'
+    if (window.tailwind) {
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              serif: ['"Fraunces"', 'Georgia', 'serif'],
+              script: ['"Caveat"', 'cursive']
             },
-            steel: '#3D6892',
-            honey: {
-              DEFAULT: '#F7C663',
-              hover: '#F2B844'
-            },
-            inkBody: '#3D4655',
-            inkMuted: '#5B6472',
-            pastel: {
-              cool: '#EEF2F7',
-              warm: '#FAF0E4'
-            },
-            badge: {
-              cool: '#D5E0EC',
-              peach: '#F8E0CC',
-              amber: '#FCE2B6'
-            },
-            night: {
-              bg: '#0B1526',
-              surface: '#11223E',
-              card: '#182C4D',
-              border: '#263D63',
-              text: '#D6DFEB',
-              muted: '#9FB0C7'
+            colors: {
+              cream: '#FAF7F2',
+              sand: '#E5DFD6',
+              pillSand: '#F4E8D4',
+              navy: {
+                DEFAULT: '#11223E',
+                hover: '#1A3259'
+              },
+              steel: '#3D6892',
+              honey: {
+                DEFAULT: '#F7C663',
+                hover: '#F2B844'
+              },
+              inkBody: '#3D4655',
+              inkMuted: '#5B6472',
+              pastel: {
+                cool: '#EEF2F7',
+                warm: '#FAF0E4'
+              },
+              badge: {
+                cool: '#D5E0EC',
+                peach: '#F8E0CC',
+                amber: '#FCE2B6'
+              },
+              night: {
+                bg: '#0B1526',
+                surface: '#11223E',
+                card: '#182C4D',
+                border: '#263D63',
+                text: '#D6DFEB',
+                muted: '#9FB0C7'
+              }
             }
           }
         }
-      }
-    };
+      };
+    }
   </script>
 
+  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
@@ -161,7 +167,7 @@
               <path d="M2 9.5C45 2.5 125 2.5 178 8.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
             </svg>
             <p class="text-sm sm:text-base text-inkBody dark:text-night-text leading-relaxed max-w-lg">
-              Platform belajar keperawatan klinis &amp; persiapan Uji Kompetensi: referensi terpadu 3S (SDKI, SLKI, SIKI), simulator EKG 19 irama (termasuk V1/V6 RBBB &amp; LBBB), pemeriksaan fisik lengkap, serta simulasi CBT.
+              Platform belajar keperawatan klinis &amp; persiapan Uji Kompetensi: referensi terpadu 3S (SDKI, SLKI, SIKI), simulator EKG 21 irama (termasuk AV blok derajat 2 &amp; V1/V6 RBBB/LBBB), pemeriksaan fisik lengkap, serta simulasi CBT.
             </p>
           </div>
 
@@ -172,7 +178,7 @@
               </div>
               <div class="min-w-0">
                 <div class="text-xs font-bold text-navy dark:text-cream">EKG &amp; Pemfis Interaktif</div>
-                <div class="text-[11px] text-inkMuted dark:text-night-muted truncate">19 irama, suara paru/jantung &amp; abdomen</div>
+                <div class="text-[11px] text-inkMuted dark:text-night-muted truncate">21 irama, suara paru/jantung &amp; abdomen</div>
               </div>
             </div>
             <div class="rounded-2xl bg-pastel-warm dark:bg-night-surface border border-transparent dark:border-night-border p-4 flex items-center gap-3">
@@ -347,7 +353,7 @@
 
     <!-- MOBILE MORE DRAWER -->
     <div id="mobile-more-drawer" class="hidden fixed inset-0 z-50 lg:hidden">
-      <div class="absolute inset-0 bg-navy/50 backdrop-blur-xs" onclick="closeMobileDrawer()"></div>
+      <div class="absolute inset-0 bg-navy/50 backdrop-blur-sm" onclick="closeMobileDrawer()"></div>
       <div class="absolute bottom-0 inset-x-0 rounded-t-3xl bg-white dark:bg-night-surface border-t border-sand dark:border-night-border p-5 space-y-4 max-h-[82vh] overflow-y-auto">
         <div class="flex items-center justify-between gap-3">
           <div class="min-w-0">
@@ -381,7 +387,7 @@
                 <div class="font-script text-2xl sm:text-3xl text-honey leading-none" id="dash-greeting-script">Selamat belajar,</div>
                 <h2 id="dash-user-greeting" class="font-serif text-2xl sm:text-4xl font-bold tracking-tight">Rekan Sejawat</h2>
                 <p class="text-xs sm:text-sm text-[#D6DFEB] leading-relaxed">
-                  Lanjutkan telaah diagnosis 3S (SDKI–SLKI–SIKI), latihan 19 irama EKG, pemeriksaan fisik &amp; suara jantung/paru, serta simulasi CBT UKOM dari satu tempat.
+                  Lanjutkan telaah diagnosis 3S (SDKI–SLKI–SIKI), latihan 21 irama EKG, pemeriksaan fisik &amp; suara jantung/paru, serta simulasi CBT UKOM dari satu tempat.
                 </p>
               </div>
               <div class="flex flex-wrap gap-2.5 shrink-0">
@@ -425,7 +431,7 @@
               <div class="w-10 h-10 rounded-full bg-badge-peach dark:bg-orange-950/60 text-navy dark:text-orange-200 flex items-center justify-center mb-3">
                 <i class="fa-solid fa-heart-pulse text-sm" aria-hidden="true"></i>
               </div>
-              <div id="stat-fourth-value" class="font-serif text-2xl font-bold text-navy dark:text-cream tabular-nums">19</div>
+              <div id="stat-fourth-value" class="font-serif text-2xl font-bold text-navy dark:text-cream tabular-nums">21</div>
               <div id="stat-fourth-label" class="text-xs text-inkMuted dark:text-night-muted mt-0.5">Irama EKG</div>
             </button>
           </div>
@@ -467,7 +473,7 @@
                     <div class="w-10 h-10 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200 flex items-center justify-center shrink-0"><i class="fa-solid fa-heart-pulse text-sm" aria-hidden="true"></i></div>
                     <div class="min-w-0">
                       <div class="text-sm font-bold text-navy dark:text-cream">Simulator EKG Dasar</div>
-                      <div class="text-[11px] text-inkMuted dark:text-night-muted truncate">19 irama termasuk V1/V6 RBBB &amp; LBBB</div>
+                      <div class="text-[11px] text-inkMuted dark:text-night-muted truncate">21 irama termasuk AV blok derajat 2 &amp; V1/V6</div>
                     </div>
                   </div>
                   <i class="fa-solid fa-chevron-right text-xs text-inkMuted" aria-hidden="true"></i>
@@ -582,7 +588,7 @@
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy dark:text-cream tracking-tight">Belajar EKG Dasar</h2>
-              <p class="text-sm text-inkBody dark:text-night-text mt-1">Simulator 19 irama EKG interaktif (normal, iskemia, hiperkalemia, PAC, RBBB/LBBB V1 &amp; V6, hingga Torsades de Pointes &amp; henti jantung), 5 langkah baca, serta modul video.</p>
+              <p class="text-sm text-inkBody dark:text-night-text mt-1">Simulator 21 irama EKG interaktif (normal, iskemia, hiperkalemia, PAC, AV blok derajat 1–3, RBBB/LBBB V1 &amp; V6, hingga Torsades de Pointes &amp; henti jantung), 5 langkah baca, serta modul video.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button type="button" id="btn-ekg-admin-add" onclick="openAdminModal('materi_lms', null, 'EKG Dasar')" class="hidden min-h-[44px] px-5 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover text-white dark:text-navy text-xs font-semibold transition">
@@ -800,7 +806,7 @@
 
   <!-- MODAL: ADMIN CRUD SERBAGUNA -->
   <div id="admin-crud-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-navy/55 backdrop-blur-xs" onclick="closeAdminModal()"></div>
+    <div class="absolute inset-0 bg-navy/55 backdrop-blur-sm" onclick="closeAdminModal()"></div>
     <div class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto soft-scroll rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-6 space-y-4">
       <div class="flex items-center justify-between gap-3">
         <h3 id="admin-modal-title" class="font-serif text-xl font-bold text-navy dark:text-cream">Kelola Data</h3>
@@ -814,7 +820,7 @@
 
   <!-- MODAL: EDIT DIAGNOSA SDKI -->
   <div id="sdki-edit-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-navy/55 backdrop-blur-xs" onclick="closeEditSdkiModal()"></div>
+    <div class="absolute inset-0 bg-navy/55 backdrop-blur-sm" onclick="closeEditSdkiModal()"></div>
     <div class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto soft-scroll rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-6 space-y-4">
       <div class="flex items-center justify-between gap-3">
         <h3 class="font-serif text-xl font-bold text-navy dark:text-cream">Edit Diagnosis <span id="edit-sdki-kode-label" class="text-steel dark:text-honey"></span></h3>
@@ -886,7 +892,7 @@
 
   <!-- MODAL: IMPORT SOAL CBT (JSON / CSV) -->
   <div id="import-soal-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-navy/55 backdrop-blur-xs" onclick="closeImportSoalModal()"></div>
+    <div class="absolute inset-0 bg-navy/55 backdrop-blur-sm" onclick="closeImportSoalModal()"></div>
     <div class="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto soft-scroll rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-6 space-y-4">
       <div class="flex items-center justify-between gap-3">
         <h3 class="font-serif text-xl font-bold text-navy dark:text-cream">Import Bank Soal CBT</h3>
@@ -919,7 +925,7 @@
 
   <!-- MODAL: KONFIRMASI IN-APP -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-navy/55 backdrop-blur-xs" onclick="resolveConfirmModal(false)"></div>
+    <div class="absolute inset-0 bg-navy/55 backdrop-blur-sm" onclick="resolveConfirmModal(false)"></div>
     <div class="relative z-10 w-full max-w-md rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-6 space-y-4">
       <h3 id="confirm-modal-title" class="font-serif text-lg font-bold text-navy dark:text-cream">Konfirmasi</h3>
       <p id="confirm-modal-message" class="text-sm text-inkBody dark:text-night-text leading-relaxed"></p>
@@ -1206,7 +1212,7 @@
           </button>`;
         }).join('') + `<button type="button" onclick="openMobileDrawer()"
           class="flex-1 min-h-[48px] px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px] font-semibold text-inkMuted dark:text-night-muted">
-          <i class="fa-solid fa-grid-2 text-sm fa-table-cells-large" aria-hidden="true"></i>
+          <i class="fa-solid fa-table-cells-large text-sm" aria-hidden="true"></i>
           <span>Lainnya</span>
         </button>`;
       }
@@ -1346,7 +1352,7 @@
       if (!DEFAULT_CONFIG.IS_PREVIEW) return;
       announcements = [
         { id: 1, title: 'Jadwal Tryout UKOM Gelombang Preview', tanggal: '14 Des 2026', body: 'Silakan gunakan simulasi CBT mode Trial 10 soal atau Full Latihan untuk menguji antarmuka.' },
-        { id: 2, title: 'Pembaruan Modul EKG & Pemfis', tanggal: '14 Des 2026', body: 'Tersedia 19 irama EKG termasuk V1/V6 RBBB & LBBB serta peta anatomi abdomen 4 kuadran & 9 regio.' }
+        { id: 2, title: 'Pembaruan Modul EKG & Pemfis', tanggal: '14 Des 2026', body: 'Tersedia 21 irama EKG termasuk AV blok derajat 2 tipe I/II & V1/V6 RBBB/LBBB serta peta abdomen 4 kuadran & 9 regio.' }
       ];
       pesertaList = [
         { id: 'preview-p1', nim: 'PREVIEW01', nama: 'Peserta Uji Coba', pin: '000000', status: 'Aktif' }
@@ -1551,10 +1557,8 @@
       currentUser = null;
       document.getElementById('app-shell')?.classList.add('hidden');
       document.getElementById('auth-screen')?.classList.remove('hidden');
-      const pForm = document.getElementById('form-login-peserta');
-      const aForm = document.getElementById('form-login-admin');
-      pForm?.reset();
-      aForm?.reset();
+      document.getElementById('form-login-peserta')?.reset();
+      document.getElementById('form-login-admin')?.reset();
     }
 
     // =====================================================================
@@ -1807,7 +1811,6 @@
         if (rows.length > 0) {
           sdkiMode = 'relational';
           sdkiRows = dedupeSdkiList(rows.map(normalizeSdkiRow));
-          // Hitung jumlah SLKI & SIKI per diagnosis secara bertahap tanpa kena limit 1000 baris
           sdkiCountsSlki = {};
           sdkiCountsSiki = {};
           try {
@@ -1826,7 +1829,6 @@
             });
           } catch (e) {}
         } else {
-          // Fallback ke tabel tunggal sdki_master
           const masterRows = await fetchAllRows('sdki_master', '*', 'kode', true);
           sdkiMode = 'master';
           sdkiRows = dedupeSdkiList(masterRows.map(normalizeSdkiRow));
@@ -2302,7 +2304,8 @@
       if (!row) return;
       const det = row.detil || {};
       const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-      document.getElementById('edit-sdki-kode-label').textContent = row.kode;
+      const lbl = document.getElementById('edit-sdki-kode-label');
+      if (lbl) lbl.textContent = row.kode;
       setV('edit-sdki-kode', row.kode);
       setV('edit-sdki-kategori', row.kategori);
       setV('edit-sdki-subkategori', row.subkategori);
@@ -2455,21 +2458,15 @@
     function parseVideoInfo(rawUrl) {
       const url = safeUrl(rawUrl);
       if (!url) return null;
-      // YouTube Shorts
       let m = url.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/i);
       if (m) return { type: 'iframe', vertical: true, label: 'YouTube Shorts', embed: `https://www.youtube.com/embed/${m[1]}`, original: url };
-      // YouTube standard / youtu.be
       m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
       if (m) return { type: 'iframe', vertical: false, label: 'YouTube', embed: `https://www.youtube.com/embed/${m[1]}`, original: url };
-      // TikTok full URL
       m = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/i) || url.match(/tiktok\.com\/player\/v1\/(\d+)/i);
       if (m) return { type: 'iframe', vertical: true, label: 'TikTok', embed: `https://www.tiktok.com/player/v1/${m[1]}?music_info=1&description=1`, original: url };
-      // TikTok short URL (vt.tiktok.com / vm.tiktok.com)
       if (/(vt|vm)\.tiktok\.com/i.test(url)) return { type: 'link', vertical: true, label: 'TikTok', original: url };
-      // Google Drive
       m = url.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i) || url.match(/drive\.google\.com\/open\?id=([A-Za-z0-9_-]+)/i);
       if (m) return { type: 'iframe', vertical: false, label: 'Google Drive', embed: `https://drive.google.com/file/d/${m[1]}/preview`, original: url };
-      // Direct video
       if (/\.(mp4|webm|ogg)(\?|$)/i.test(url)) return { type: 'video', vertical: false, label: 'Video', original: url };
       return { type: 'link', vertical: false, label: 'Video Eksternal', original: url };
     }
@@ -2487,9 +2484,10 @@
       activeMediaItem = item;
       activeMediaTab = initialTab;
       pdfUseGoogleViewer = false;
-      document.getElementById('media-reader-cat').textContent = item.kategori || 'Materi';
-      document.getElementById('media-reader-title').textContent = item.judul || '';
-      document.getElementById('media-reader-summary').textContent = item.ringkasan || '';
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('media-reader-cat', item.kategori || 'Materi');
+      setTxt('media-reader-title', item.judul || '');
+      setTxt('media-reader-summary', item.ringkasan || '');
       renderMediaReaderBody();
       document.getElementById('media-reader-modal')?.classList.remove('hidden');
     }
@@ -2574,12 +2572,12 @@
     }
 
     // =====================================================================
-    // SIMULATOR GELOMBANG EKG INTERAKTIF (19 IRAMA + V1/V6 RBBB & LBBB)
+    // SIMULATOR GELOMBANG EKG INTERAKTIF (21 IRAMA + AV BLOK 2 + V1/V6)
     // =====================================================================
     const EKG_GROUPS = [
       { id: 'normal', label: 'Irama Normal' },
       { id: 'iskemia', label: 'Iskemia & Elektrolit' },
-      { id: 'aritmia', label: 'Gangguan Irama' },
+      { id: 'aritmia', label: 'Gangguan Irama & Blok AV' },
       { id: 'blok', label: 'Blok Cabang Berkas (V1 & V6)' },
       { id: 'kritis', label: 'Henti Jantung & Mengancam' }
     ];
@@ -2718,6 +2716,28 @@
         penanganan: 'Umumnya cukup observasi dan tinjau obat yang memperlambat konduksi AV bersama dokter.'
       },
       {
+        id: 'avb2m1', group: 'aritmia', dot: 'bg-amber-500',
+        name: 'AV blok derajat 2 tipe I (Mobitz I / Wenckebach)', badge: 'PEMANJANGAN PR BERTAHAP', badgeCls: 'bg-amber-100 text-amber-900 dark:bg-amber-950/70 dark:text-amber-200',
+        calloutCls: 'border-amber-500 bg-amber-50/70 dark:bg-amber-950/30',
+        summary: 'Pola klasik 4:3 — interval PR semakin memanjang dari satu denyut ke berikutnya (0,16 → 0,28 → 0,36 s) sampai satu gelombang P ke-4 gagal diteruskan (tanpa QRS), lalu siklus mengulang kembali dengan PR pendek. Jarak R–R semakin memendek sebelum jeda (grouped beating).',
+        hrDisplay: '58', hrSub: 'Ireguler berkelompok',
+        laju: 'Atrium ~77, ventrikel ~58 x/menit (pola 4:3)', irama: 'Atrium (P–P) teratur; ventrikel (R–R) ireguler berpola', pWave: 'Normal, jumlah P lebih banyak dari QRS (1 P tidak diikuti QRS)', pr: 'Memanjang progresif (0,16 → 0,28 → 0,36 s) lalu reset', qrs: 'Sempit (< 0,12 s)',
+        nadiDesc: 'Teraba berkelompok dengan jeda singkat yang berulang secara teratur.',
+        makna: 'Gangguan umumnya berada di nodus AV. Dapat terjadi pada tonus vagal tinggi, infark inferior, obat (beta-blocker, CCB non-DHP, digoksin), atau miokarditis.',
+        penanganan: 'Asimtomatik: observasi dan evaluasi obat. Bergejala tidak stabil (hipotensi, pusing, sinkop): siapkan atropin dan pemantauan ketat sesuai algoritma bradikardia AHA.'
+      },
+      {
+        id: 'avb2m2', group: 'aritmia', dot: 'bg-rose-500',
+        name: 'AV blok derajat 2 tipe II (Mobitz II)', badge: 'RISIKO BLOK TOTAL', badgeCls: 'bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-200',
+        calloutCls: 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30',
+        summary: 'Pola 4:3 — interval PR tetap konstan (0,16 s) pada semua denyut yang terkonduksi, lalu tiba-tiba ada gelombang P ke-4 yang TIDAK diikuti QRS (dropped beat mendadak). Lebih berbahaya karena berisiko tinggi berkembang mendadak menjadi AV blok derajat 3.',
+        hrDisplay: '56', hrSub: 'Jeda mendadak',
+        laju: 'Atrium ~75, ventrikel ~56 x/menit (pola 4:3)', irama: 'Atrium (P–P) teratur; ventrikel teratur dengan jeda 2x P–P', pWave: 'Normal, lebih banyak dari QRS (sebagian P tidak terkonduksi)', pr: 'Konstan (tetap 0,16 s) pada denyut yang terkonduksi', qrs: 'Sering melebar (>= 0,12 s) karena blok di bawah nodus AV (His-Purkinje)',
+        nadiDesc: 'Teratur lalu tiba-tiba ada denyut yang hilang/kosong.',
+        makna: 'Kerusakan struktural di bawah nodus AV (berkas His/Purkinje), misalnya infark anterior luas, fibrosis/degenerasi sistem konduksi, atau penyakit katup.',
+        penanganan: 'Waspada tinggi! Pasang monitor & siapkan pacing transkutan (atropin sering kurang efektif pada blok infranodal). Segera kolaborasi DPJP untuk evaluasi alat pacu jantung permanen.'
+      },
+      {
         id: 'avb3', group: 'aritmia', dot: 'bg-rose-500',
         name: 'AV blok derajat 3 (total)', badge: 'BERBAHAYA', badgeCls: 'bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-200',
         calloutCls: 'border-rose-500 bg-rose-50/70 dark:bg-rose-950/30',
@@ -2819,7 +2839,8 @@
       if (pillsEl) {
         const shortLabelMap = {
           pac: 'PAC', af: 'Fibrilasi atrium', flutter: 'Flutter atrium', pvc: 'PVC',
-          svt: 'SVT', avb3: 'AV blok derajat 3', rbbb: 'RBBB (V1 & V6)', lbbb: 'LBBB (V1 & V6)',
+          svt: 'SVT', avb2m1: 'AV blok 2 tipe I (Mobitz I)', avb2m2: 'AV blok 2 tipe II (Mobitz II)',
+          avb3: 'AV blok derajat 3', rbbb: 'RBBB (V1 & V6)', lbbb: 'LBBB (V1 & V6)',
           vt: 'VT', tdp: 'Torsades de Pointes', vf: 'VF', nstemi: 'NSTEMI'
         };
         pillsEl.innerHTML = EKG_GROUPS.map(g => {
@@ -2971,21 +2992,36 @@
         const cyc = Math.floor(tSec / period), tm = posMod(tSec, period);
         let idx = -1;
         for (let i = 0; i < beats.length; i++) if (tm >= beats[i]) idx = i;
-        return { id: cyc * 10 + idx, isPvc: false };
+        return idx < 0 ? null : { id: cyc * 10 + idx, isPvc: false };
       }
       if (rId === 'af') {
         const period = 4.70, beats = [0.18, 0.56, 1.18, 1.54, 2.28, 2.75, 3.65, 4.10];
         const cyc = Math.floor(tSec / period), tm = posMod(tSec, period);
         let idx = -1;
         for (let i = 0; i < beats.length; i++) if (tm >= beats[i]) idx = i;
-        return { id: cyc * 10 + idx, isPvc: false };
+        return idx < 0 ? null : { id: cyc * 10 + idx, isPvc: false };
       }
       if (rId === 'pvc') {
         const period = 3.15, beats = [0.25, 1.02, 1.48, 2.58];
         const cyc = Math.floor(tSec / period), tm = posMod(tSec, period);
         let idx = -1;
         for (let i = 0; i < beats.length; i++) if (tm >= beats[i]) idx = i;
-        return { id: cyc * 10 + idx, isPvc: idx === 2 };
+        return idx < 0 ? null : { id: cyc * 10 + idx, isPvc: idx === 2 };
+      }
+      // AV Blok 2 Tipe I & II: bunyi detak hanya pada QRS yang terkonduksi (diam pada gelombang P drop)
+      if (rId === 'avb2m1') {
+        const period = 3.12, beats = [0.41, 1.31, 2.17];
+        const cyc = Math.floor(tSec / period), tm = posMod(tSec, period);
+        let idx = -1;
+        for (let i = 0; i < beats.length; i++) if (tm >= beats[i]) idx = i;
+        return idx < 0 ? null : { id: cyc * 10 + idx, isPvc: false };
+      }
+      if (rId === 'avb2m2') {
+        const period = 3.20, beats = [0.41, 1.21, 2.01];
+        const cyc = Math.floor(tSec / period), tm = posMod(tSec, period);
+        let idx = -1;
+        for (let i = 0; i < beats.length; i++) if (tm >= beats[i]) idx = i;
+        return idx < 0 ? null : { id: cyc * 10 + idx, isPvc: false };
       }
       return null;
     }
@@ -3000,6 +3036,48 @@
         const k = Math.floor(tSec / period);
         let ecg = 0;
         for (let i = k - 1; i <= k + 1; i++) ecg += ekgNormalComplex(tSec - (i * period + period * 0.42), scale, prShift);
+        return { primary: ecg, secondary: null };
+      }
+      if (rId === 'avb2m1') {
+        // Pola Wenckebach 4:3: P-P konstan 0,78 dtk; PR 0,16 -> 0,28 -> 0,36 lalu P ke-4 drop
+        const cycle = 3.12;
+        const pTimes = [0.25, 1.03, 1.81, 2.59];
+        const qrsTimes = [0.41, 1.31, 2.17];
+        const cyc = Math.floor(tSec / cycle);
+        let ecg = 0;
+        for (let c = cyc - 1; c <= cyc + 1; c++) {
+          pTimes.forEach(pt => {
+            const dp = tSec - (c * cycle + pt);
+            if (dp > -0.10 && dp < 0.10) ecg += ekgGauss(dp, 0, 0.022, 0.14);
+          });
+          qrsTimes.forEach(qt => {
+            const dt = tSec - (c * cycle + qt);
+            if (dt > -0.08 && dt < 0.42) {
+              ecg += ekgGauss(dt, -0.024, 0.008, -0.10) + ekgGauss(dt, 0, 0.011, 0.96) + ekgGauss(dt, 0.024, 0.010, -0.22) + ekgGauss(dt, 0.20, 0.042, 0.26);
+            }
+          });
+        }
+        return { primary: ecg, secondary: null };
+      }
+      if (rId === 'avb2m2') {
+        // Pola Mobitz II 4:3: P-P konstan 0,80 dtk; PR tetap 0,16 dtk lalu P ke-4 mendadak drop; QRS agak lebar
+        const cycle = 3.20;
+        const pTimes = [0.25, 1.05, 1.85, 2.65];
+        const qrsTimes = [0.41, 1.21, 2.01];
+        const cyc = Math.floor(tSec / cycle);
+        let ecg = 0;
+        for (let c = cyc - 1; c <= cyc + 1; c++) {
+          pTimes.forEach(pt => {
+            const dp = tSec - (c * cycle + pt);
+            if (dp > -0.10 && dp < 0.10) ecg += ekgGauss(dp, 0, 0.022, 0.14);
+          });
+          qrsTimes.forEach(qt => {
+            const dt = tSec - (c * cycle + qt);
+            if (dt > -0.08 && dt < 0.45) {
+              ecg += ekgGauss(dt, -0.032, 0.012, -0.12) + ekgGauss(dt, 0, 0.020, 0.94) + ekgGauss(dt, 0.042, 0.018, -0.28) + ekgGauss(dt, 0.22, 0.046, -0.16);
+            }
+          });
+        }
         return { primary: ecg, secondary: null };
       }
       if (rId === 'stemi') {
@@ -3315,7 +3393,6 @@
       const pool = cbtSetupStase ? soalList.filter(s => cleanSpace(s.stase) === cbtSetupStase) : soalList.slice();
       if (!pool.length) { showToast('Belum ada soal tersedia pada stase ini.', 'warning'); return; }
 
-      // Fisher-Yates shuffle
       const shuffled = pool.slice();
       for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -3562,7 +3639,6 @@
         return;
       }
 
-      // RESULT MODE
       const total = cbtState.questions.length;
       let benar = 0;
       const staseStats = {};
@@ -4149,7 +4225,6 @@
         return;
       }
 
-      // tab media pemfis
       const rows = materiList.filter(m => getMateriGroup(m) === 'pemfis');
       box.innerHTML = rows.length
         ? `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${rows.map((m, i) => renderMateriCardHtml(m, i)).join('')}</div>`
@@ -4259,7 +4334,6 @@
           osc.connect(og); og.connect(ctx.destination); osc.start(now); osc.stop(now + 3.05);
           lungActiveNodes.push(osc, og);
         } else {
-          // crackles halus & kasar
           const fine = id === 'crackles_halus';
           flt.frequency.value = fine ? 520 : 320; flt.Q.value = 1.0;
           g.gain.linearRampToValueAtTime(0.16 * vol, now + 0.7); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
@@ -5160,7 +5234,7 @@
       adminModalState = { table, row };
       const titleEl = document.getElementById('admin-modal-title');
       const form = document.getElementById('admin-modal-form');
-      if (!form) return;
+      if (!form || !titleEl) return;
 
       const fCls = 'w-full min-h-[42px] px-3.5 rounded-xl border border-sand dark:border-night-border bg-cream dark:bg-night-bg text-xs text-navy dark:text-cream';
       const taCls = 'w-full p-3 rounded-xl border border-sand dark:border-night-border bg-cream dark:bg-night-bg text-xs text-navy dark:text-cream';
