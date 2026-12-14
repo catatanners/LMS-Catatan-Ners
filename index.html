@@ -255,6 +255,62 @@
     </div>
   </div>
 
+  <!-- Modal Import Soal CBT (Khusus Admin) -->
+  <div id="modal-import-soal" class="hidden fixed inset-0 z-[88] flex items-center justify-center p-3 sm:p-4 bg-navy/60 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="import-soal-title">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow overflow-hidden">
+      <div class="flex items-center justify-between gap-3 px-6 py-4 bg-cream dark:bg-night-card border-b border-sand dark:border-night-border">
+        <div>
+          <h3 id="import-soal-title" class="font-serif text-lg font-bold text-navy dark:text-cream">Import Soal CBT UKOM</h3>
+          <p class="text-xs text-inkMuted dark:text-night-muted mt-0.5">Unggah berkas JSON/CSV atau tempel langsung. Kunci CSV: A-E, JSON: 0-4 atau A-E.</p>
+        </div>
+        <button type="button" onclick="closeImportSoalModal()" aria-label="Tutup dialog import soal" class="min-w-[44px] min-h-[44px] rounded-full border border-sand dark:border-night-border bg-white dark:bg-night-surface hover:bg-pastel-cool dark:hover:bg-night-card flex items-center justify-center text-navy dark:text-night-text transition">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto thin-scroll p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-pastel-cool dark:bg-night-card p-3.5">
+          <span class="text-xs font-semibold text-navy dark:text-cream">Unduh contoh format agar kolom sesuai:</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadSoalTemplate('csv')" class="min-h-[36px] px-3.5 rounded-full bg-white dark:bg-night-surface border border-navy/25 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-cream transition">
+              <i class="fa-solid fa-file-csv mr-1.5" aria-hidden="true"></i>Template CSV
+            </button>
+            <button type="button" onclick="downloadSoalTemplate('json')" class="min-h-[36px] px-3.5 rounded-full bg-white dark:bg-night-surface border border-navy/25 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-cream transition">
+              <i class="fa-solid fa-file-code mr-1.5" aria-hidden="true"></i>Template JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="import-soal-file" class="block text-xs font-bold text-navy dark:text-cream">Pilih Berkas (.json atau .csv)</label>
+          <input id="import-soal-file" type="file" accept=".json,.csv,.txt,application/json,text/csv" onchange="handleImportSoalFile(event)"
+            class="w-full text-xs text-inkBody dark:text-night-text file:mr-3 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-navy file:text-white dark:file:bg-honey dark:file:text-navy hover:file:opacity-90 cursor-pointer" />
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="import-soal-text" class="block text-xs font-bold text-navy dark:text-cream">Atau Tempel Isi JSON / CSV</label>
+            <button type="button" onclick="previewImportSoal()" class="min-h-[34px] px-3.5 rounded-full border border-navy/30 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-pastel-cool dark:hover:bg-night-card transition">
+              Pratinjau Data
+            </button>
+          </div>
+          <textarea id="import-soal-text" rows="6" placeholder='Contoh JSON: [{"stase":"KMB","vignette":"Pertanyaan...","opsi":["A","B","C","D","E"],"kunci":0,"rasional":"Pembahasan..."}]'
+            class="w-full px-4 py-2.5 rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-bg text-xs font-mono text-navy dark:text-cream"></textarea>
+        </div>
+
+        <div id="import-soal-preview" class="hidden rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-4 space-y-2.5 text-xs"></div>
+        <div id="import-soal-status" class="hidden rounded-2xl border px-4 py-3 text-xs font-medium"></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-end gap-2.5 px-6 py-4 bg-cream dark:bg-night-card border-t border-sand dark:border-night-border">
+        <button type="button" onclick="closeImportSoalModal()" class="min-h-[44px] px-5 rounded-full border border-navy/40 dark:border-night-border text-sm font-semibold text-navy dark:text-night-text hover:bg-white dark:hover:bg-night-surface transition">
+          Tutup
+        </button>
+        <button type="button" id="btn-execute-import-soal" disabled onclick="executeImportSoal()" class="min-h-[44px] px-6 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover disabled:opacity-45 text-white dark:text-navy text-sm font-semibold transition active:scale-[0.98]">
+          Import ke Bank Soal
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Drawer Menu Tambahan (Mobile) -->
   <div id="mobile-more-drawer" class="hidden lg:hidden fixed inset-0 z-[70] bg-navy/50 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="Menu lainnya" onclick="closeMobileMoreDrawer(event)">
     <div class="absolute bottom-0 inset-x-0 rounded-t-3xl bg-white dark:bg-night-surface border-t border-sand dark:border-night-border p-5 bottom-nav-pad space-y-3 editorial-shadow" onclick="event.stopPropagation()">
@@ -690,7 +746,7 @@
                     <i class="fa-solid fa-laptop-medical text-xl" aria-hidden="true"></i>
                   </div>
                   <div class="text-[17px] font-bold text-navy dark:text-cream">Simulasi CBT</div>
-                  <p class="text-[13px] text-inkBody dark:text-night-text leading-relaxed">Mode ujian & latihan per stase, timer, analisis skor, dan rasional.</p>
+                  <p class="text-[13px] text-inkBody dark:text-night-text leading-relaxed">Ujian per stase dengan timer, analisis skor, dan rasional.</p>
                 </div>
                 <span class="text-sm font-semibold text-navy dark:text-honey inline-flex items-center gap-1.5"><span>Buka</span><i class="fa-solid fa-arrow-right text-xs transition-transform group-hover:translate-x-1" aria-hidden="true"></i></span>
               </button>
@@ -769,7 +825,7 @@
           </div>
 
           <div class="grid lg:grid-cols-12 gap-5 items-start">
-            <div id="sdki-master-pane" class="lg:block lg:col-span-4 rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow overflow-hidden lg:sticky lg:top-6">
+            <div id="sdki-master-pane" class="lg:block lg:col-span-4 min-w-0 rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow overflow-hidden lg:sticky lg:top-6">
               <div class="px-4 py-3 bg-cream dark:bg-night-card border-b border-sand dark:border-night-border flex items-center justify-between gap-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-navy dark:text-cream">Daftar Diagnosis</span>
                 <span id="sdki-result-count" class="text-[11px] font-medium text-inkMuted dark:text-night-muted">Memuat data...</span>
@@ -779,8 +835,8 @@
               </div>
             </div>
 
-            <div id="sdki-detail-pane" class="hidden lg:block lg:col-span-8 rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-5 sm:p-7">
-              <div id="sdki-detail-container">
+            <div id="sdki-detail-pane" class="hidden lg:block lg:col-span-8 min-w-0 rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-5 sm:p-7">
+              <div id="sdki-detail-container" class="min-w-0">
                 <div class="py-12 text-center text-sm text-inkMuted dark:text-night-muted">Pilih diagnosis dari daftar untuk melihat rincian SDKI, SLKI, dan SIKI.</div>
               </div>
             </div>
@@ -792,7 +848,7 @@
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy dark:text-cream tracking-tight">Materi Keperawatan</h2>
-              <p class="text-sm text-inkBody dark:text-night-text mt-1">Baca pengantar materi, putar video pembelajaran, dan buka dokumen PDF.</p>
+              <p class="text-sm text-inkBody dark:text-night-text mt-1">Baca pengantar materi, putar video YouTube/TikTok, dan buka dokumen PDF.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <button type="button" id="btn-materi-admin-add" onclick="openAdminModal('materi_lms', null, 'Keperawatan Medikal Bedah')" class="hidden min-h-[44px] px-5 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover text-white dark:text-navy text-xs font-semibold transition">
@@ -913,10 +969,13 @@
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 class="font-serif text-2xl sm:text-3xl font-bold text-navy dark:text-cream tracking-tight">Simulasi CBT UKOM</h2>
-              <p class="text-sm text-inkBody dark:text-night-text mt-1">Pilih mode ujian penuh dengan timer atau latihan terbimbing per stase lengkap pembahasan rasional.</p>
+              <p class="text-sm text-inkBody dark:text-night-text mt-1">Kerjakan ujian sesuai stase dan durasi timer, lalu selesaikan untuk melihat nilai serta pembahasan rasional.</p>
             </div>
             <div id="cbt-admin-actions" class="hidden flex-wrap gap-2 shrink-0">
               <button type="button" onclick="openAdminModal('soal_ukom')" class="min-h-[42px] px-4 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover text-white dark:text-navy text-xs font-semibold transition">+ Tambah Soal</button>
+              <button type="button" onclick="openImportSoalModal()" class="min-h-[42px] px-4 rounded-full bg-pastel-cool dark:bg-night-card border border-navy/25 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-badge-cool transition"><i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import Soal</button>
+              <button type="button" onclick="exportSoalJson()" class="min-h-[42px] px-4 rounded-full border border-navy/30 dark:border-night-border bg-white dark:bg-night-surface text-xs font-semibold text-navy dark:text-cream hover:bg-pastel-cool transition"><i class="fa-solid fa-download mr-1.5" aria-hidden="true"></i>Export JSON</button>
+              <button type="button" onclick="exportSoalCsv()" class="min-h-[42px] px-4 rounded-full border border-navy/30 dark:border-night-border bg-white dark:bg-night-surface text-xs font-semibold text-navy dark:text-cream hover:bg-pastel-cool transition"><i class="fa-solid fa-file-csv mr-1.5" aria-hidden="true"></i>Export CSV</button>
               <button type="button" onclick="activeAdminTab='soal'; navigateTo('admin')" class="min-h-[42px] px-4 rounded-full border border-navy/30 dark:border-night-border bg-white dark:bg-night-surface text-xs font-semibold text-navy dark:text-cream transition">Kelola Bank Soal</button>
             </div>
           </div>
@@ -1067,16 +1126,16 @@
     let selectedMateriCategory = 'Semua';
     let activeMediaReturnRoute = 'materi';
     let activeMediaItem = null;
+    let activeMediaTab = 'semua';
+    let activePdfUseGviewer = false;
     let activePdfBlobUrl = null;
     let activeMateriLocalPdf = null;
 
     // State CBT
     let cbtState = {
       mode: 'setup',
-      examType: 'ujian',
       questions: [],
       answers: {},
-      checked: {},
       flagged: {},
       currentIndex: 0,
       remainingSeconds: 0,
@@ -1111,6 +1170,7 @@
     let adminSearchMateri = '';
     let adminFilterMateriGroup = 'semua';
     let adminSearchDiagnosa = '';
+    let importSoalParsedRows = [];
 
     // Data minimal hanya dipakai bila IS_PREVIEW diaktifkan secara manual.
     const PREVIEW_PESERTA = [
@@ -1785,102 +1845,305 @@
     function isTruthyFlag(val) {
       if (val === true || val === 1) return true;
       const s = String(val ?? '').trim().toLowerCase();
-      return s === 'true' || s === '1' || s === 'ya' || s === 'utama' || s === 't';
+      return s === 'true' || s === '1' || s === 'ya' || s === 'y' || s === 'yes' || s === 'utama' || s === 't' || s === '*';
     }
 
-    function isPlaceholderText(str) {
-      const s = cleanSpace(str).toLowerCase();
-      return !s || s === '-' || s === 'null' || s === 'undefined' || s === '(tidak tersedia)' || s === 'tidak tersedia';
+    function isPlaceholderText(val) {
+      const s = cleanSpace(val).toLowerCase();
+      if (!s) return true;
+      return s === '-' || s === '--' || s === '—' || s === '–' || s === 'n/a' || s === 'na' || s === 'null' || s === 'none' ||
+        s === '(tidak tersedia)' || s === 'tidak tersedia' || s === 'tidak ada' || s === 'kosong' || s === 'belum tersedia';
+    }
+
+    function unwrapJoin(val) {
+      if (!val) return null;
+      if (Array.isArray(val)) return val[0] || null;
+      if (typeof val === 'object') return val;
+      return null;
+    }
+
+    function parseJsonIfString(val, depth = 0) {
+      let current = val;
+      while (typeof current === 'string' && depth < 3) {
+        const trimmed = current.trim();
+        if (!trimmed) return null;
+        if (
+          (trimmed.startsWith('[') && trimmed.endsWith(']')) ||
+          (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+          (trimmed.startsWith('"') && trimmed.endsWith('"'))
+        ) {
+          try {
+            current = JSON.parse(trimmed);
+            depth++;
+          } catch (e) {
+            return current;
+          }
+        } else {
+          return current;
+        }
+      }
+      return current;
     }
 
     function parseClinicalList(raw) {
-      if (raw == null) return [];
-      if (Array.isArray(raw)) {
+      if (raw === null || raw === undefined) return [];
+      const parsed = parseJsonIfString(raw);
+      if (parsed === null || parsed === undefined) return [];
+      if (Array.isArray(parsed)) {
         const out = [];
-        raw.forEach(item => {
+        parsed.forEach(item => {
           if (typeof item === 'string') {
             parseClinicalList(item).forEach(x => out.push(x));
           } else if (item && typeof item === 'object') {
-            const candidate = item.text || item.nama || item.judul || item.isi || item.deskripsi || item.value || item.penyebab || item.kondisi || item.gejala || item.faktor || item.kriteriahasil || '';
-            if (!isPlaceholderText(candidate)) out.push(cleanSpace(candidate));
+            const label = cleanSpace(item.nama || item.uraian || item.deskripsi || item.isi || item.text || item.label || '');
+            if (label && !isPlaceholderText(label)) out.push(label);
           }
         });
-        return out.filter(Boolean);
+        return Array.from(new Set(out));
       }
-      if (typeof raw === 'object') {
-        return parseClinicalList(Object.values(raw));
+      if (typeof parsed === 'object') {
+        return parseClinicalList(Object.values(parsed));
       }
-      const str = String(raw).trim();
+      let str = String(parsed);
       if (isPlaceholderText(str)) return [];
-      if ((str.startsWith('[') && str.endsWith(']')) || (str.startsWith('{') && str.endsWith('}'))) {
-        try { return parseClinicalList(JSON.parse(str)); } catch (e) {}
-      }
-      const withBreaks = str
-        .replace(/<\s*br\s*\/?>/gi, '\n')
-        .replace(/<\/\s*(li|p|div)\s*>/gi, '\n')
-        .replace(/<\s*li[^>]*>/gi, '\n')
+      str = str
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(li|p|div|tr)>/gi, '\n')
+        .replace(/<li[^>]*>/gi, '\n')
         .replace(/<[^>]+>/g, '');
-      return withBreaks
-        .split(/\r?\n|;\s*(?=[A-Za-z0-9])/g)
-        .map(line => cleanSpace(line).replace(/^([•\-–—*]|\d+[.)])\s*/, ''))
-        .filter(line => !isPlaceholderText(line));
+      const parts = str
+        .split(/\r?\n|;\s*(?=[A-Za-z0-9(])/)
+        .map(line => line.replace(/\u00a0/g, ' ').replace(/^\s*(?:[•\-–—*+]|\d+[.)])\s*/, '').trim())
+        .map(line => cleanSpace(line).replace(/^[;,.]+|[;,.]+$/g, '').trim())
+        .filter(line => line && !isPlaceholderText(line));
+      return Array.from(new Set(parts));
     }
 
-    function unwrapJoin(obj) {
-      if (Array.isArray(obj)) return obj[0] || null;
-      return obj || null;
+    function extractDetilObj(rawDetil) {
+      const parsed = parseJsonIfString(rawDetil);
+      if (Array.isArray(parsed)) {
+        return parsed.find(x => x && typeof x === 'object') || {};
+      }
+      if (parsed && typeof parsed === 'object') return parsed;
+      return {};
     }
 
     function normalizeSdkiRow(raw) {
-      const detil = raw.detil_sdki && typeof raw.detil_sdki === 'object'
-        ? (Array.isArray(raw.detil_sdki) ? (raw.detil_sdki[0] || {}) : raw.detil_sdki)
-        : {};
+      const detil = extractDetilObj(raw.detil_sdki);
+      const joinList = val => parseClinicalList(val).join('\n');
+      const slkiRaw = parseJsonIfString(raw.slki);
+      const sikiRaw = parseJsonIfString(raw.siki);
       return {
-        id: raw.id,
+        id: raw.id ?? null,
         kode: normalizeKode(raw.kode),
         kategori: normalizeKategori(raw.kategori),
         subkategori: normalizeSubkategori(raw.subkategori),
-        diagnosis: cleanSpace(raw.diagnosis),
+        diagnosis: cleanSpace(raw.diagnosis || raw.nama || ''),
         definisi: cleanSpace(raw.definisi),
-        penyebab: raw.penyebab ?? detil.penyebab ?? '',
-        faktor_risiko: raw.faktor_risiko ?? detil.faktorrisiko ?? detil.faktor_risiko ?? '',
-        gt_mayor_subj: raw.gt_mayor_subj ?? detil.gtmayorsubj ?? detil.gt_mayor_subj ?? '',
-        gt_mayor_obj: raw.gt_mayor_obj ?? detil.gtmayorobj ?? detil.gt_mayor_obj ?? '',
-        gt_minor_subj: raw.gt_minor_subj ?? detil.gtminorsubj ?? detil.gt_minor_subj ?? '',
-        gt_minor_obj: raw.gt_minor_obj ?? detil.gtminorobj ?? detil.gt_minor_obj ?? '',
-        kondisi_klinis: raw.kondisi_klinis ?? detil.kondisi ?? detil.kondisi_klinis ?? '',
-        slki: Array.isArray(raw.slki) ? raw.slki : null,
-        siki: Array.isArray(raw.siki) ? raw.siki : null
+        penyebab: joinList(raw.penyebab ?? detil.penyebab ?? detil.etiologi),
+        faktor_risiko: joinList(raw.faktor_risiko ?? raw.faktorrisiko ?? detil.faktorrisiko ?? detil.faktor_risiko),
+        gt_mayor_subj: joinList(raw.gt_mayor_subj ?? raw.gtmayorsubj ?? detil.gtmayorsubj ?? detil.gt_mayor_subj),
+        gt_mayor_obj: joinList(raw.gt_mayor_obj ?? raw.gtmayorobj ?? detil.gtmayorobj ?? detil.gt_mayor_obj),
+        gt_minor_subj: joinList(raw.gt_minor_subj ?? raw.gtminorsubj ?? detil.gtminorsubj ?? detil.gt_minor_subj),
+        gt_minor_obj: joinList(raw.gt_minor_obj ?? raw.gtminorobj ?? detil.gtminorobj ?? detil.gt_minor_obj),
+        kondisi_klinis: joinList(raw.kondisi_klinis ?? raw.kondisi ?? detil.kondisi ?? detil.kondisi_klinis),
+        slki: Array.isArray(slkiRaw) ? slkiRaw : [],
+        siki: Array.isArray(sikiRaw) ? sikiRaw : []
       };
     }
 
     function dedupeSdkiList(rows) {
       const map = new Map();
+      const score = r => [r.definisi, r.penyebab, r.faktor_risiko, r.gt_mayor_subj, r.gt_mayor_obj, r.gt_minor_subj, r.gt_minor_obj, r.kondisi_klinis]
+        .filter(x => cleanSpace(x).length > 0).length + ((r.slki?.length || 0) > 0 ? 1 : 0) + ((r.siki?.length || 0) > 0 ? 1 : 0);
+
       rows.forEach(r => {
-        if (!r.kode) return;
-        const prev = map.get(r.kode);
+        const key = r.kode || `NAMA:${r.diagnosis.toLowerCase()}`;
+        if (!r.kode && !r.diagnosis) return;
+        const prev = map.get(key);
         if (!prev) {
-          map.set(r.kode, r);
-          return;
+          map.set(key, r);
+        } else {
+          const best = score(r) > score(prev) ? { ...r } : { ...prev };
+          const other = score(r) > score(prev) ? prev : r;
+          ['definisi', 'penyebab', 'faktor_risiko', 'gt_mayor_subj', 'gt_mayor_obj', 'gt_minor_subj', 'gt_minor_obj', 'kondisi_klinis'].forEach(k => {
+            if (!best[k] && other[k]) best[k] = other[k];
+          });
+          if ((!best.slki || !best.slki.length) && other.slki && other.slki.length) best.slki = other.slki;
+          if ((!best.siki || !best.siki.length) && other.siki && other.siki.length) best.siki = other.siki;
+          if (best.id === null && other.id !== null) best.id = other.id;
+          map.set(key, best);
         }
-        const score = x => ['definisi', 'penyebab', 'faktor_risiko', 'gt_mayor_subj', 'gt_mayor_obj', 'gt_minor_subj', 'gt_minor_obj', 'kondisi_klinis']
-          .reduce((acc, k) => acc + (parseClinicalList(x[k]).length > 0 ? 1 : 0), 0);
-        if (score(r) > score(prev)) map.set(r.kode, r);
       });
-      return Array.from(map.values()).sort((a, b) => a.kode.localeCompare(b.kode, 'id', { numeric: true }));
+      return Array.from(map.values()).sort((a, b) => a.kode.localeCompare(b.kode, 'id'));
+    }
+
+    function getKriteriaRowLabel(dt) {
+      if (typeof dt === 'string') {
+        const s = cleanSpace(dt).replace(/^([•\-–—*]|\d+[.)])\s*/, '');
+        return isPlaceholderText(s) ? '' : s;
+      }
+      if (!dt || typeof dt !== 'object') return '';
+      const cand = dt.kriteriahasil ?? dt.kriteria_hasil ?? dt.kriteria ?? dt.indikator ?? dt.hasil ?? dt.nama ?? dt.label ?? dt.deskripsi ?? dt.uraian ?? dt.isi ?? dt.text ?? dt.title ?? '';
+      const s = cleanSpace(cand);
+      return isPlaceholderText(s) ? '' : s;
+    }
+
+    function extractScaleLabels(obj, fallback = null) {
+      const def = Array.isArray(fallback) && fallback.length === 5 ? fallback : ['', '', '', '', ''];
+      if (!obj || typeof obj !== 'object') return def;
+      const getOne = (keys) => {
+        for (const k of keys) {
+          const v = cleanSpace(obj[k]);
+          if (!isPlaceholderText(v)) return v;
+        }
+        return '';
+      };
+      const labels = [
+        getOne(['n1', 'skala1', 'skala_1', 'skor1', 'skor_1', 'nilai1', 'nilai_1', 's1']),
+        getOne(['n2', 'skala2', 'skala_2', 'skor2', 'skor_2', 'nilai2', 'nilai_2', 's2']),
+        getOne(['n3', 'skala3', 'skala_3', 'skor3', 'skor_3', 'nilai3', 'nilai_3', 's3']),
+        getOne(['n4', 'skala4', 'skala_4', 'skor4', 'skor_4', 'nilai4', 'nilai_4', 's4']),
+        getOne(['n5', 'skala5', 'skala_5', 'skor5', 'skor_5', 'nilai5', 'nilai_5', 's5'])
+      ];
+      if (labels.some(Boolean)) return labels.map((x, idx) => x || def[idx] || '');
+      if (Array.isArray(obj.skala) && obj.skala.length >= 5) {
+        return obj.skala.slice(0, 5).map((x, idx) => {
+          const s = cleanSpace(x);
+          return isPlaceholderText(s) ? (def[idx] || '') : s;
+        });
+      }
+      return def;
+    }
+
+    function normalizeKriteriaInput(rawKriteria) {
+      const parsed = parseJsonIfString(rawKriteria);
+      if (parsed == null) return [];
+      if (Array.isArray(parsed)) return parsed.filter(x => x !== null && x !== undefined);
+      if (typeof parsed === 'object') {
+        for (const key of ['kriteria', 'data', 'items', 'detail', 'details', 'rows', 'list', 'headers', 'kriteria_h']) {
+          if (parsed[key] !== undefined && parsed[key] !== null) {
+            const inner = parseJsonIfString(parsed[key]);
+            if (Array.isArray(inner)) return inner.filter(x => x !== null && x !== undefined);
+          }
+        }
+        const vals = Object.values(parsed);
+        if (vals.length && vals.every(v => (v && typeof v === 'object') || typeof v === 'string')) return vals;
+        return [parsed];
+      }
+      if (typeof parsed === 'string') {
+        return parseClinicalList(parsed);
+      }
+      return [];
+    }
+
+    function getKriteriaDetailArray(groupObj) {
+      if (!groupObj || typeof groupObj !== 'object') return null;
+      for (const key of ['detail', 'details', 'items', 'kriteria_d', 'kriteria_detail', 'indikator', 'rows', 'daftar', 'list']) {
+        if (groupObj[key] !== undefined && groupObj[key] !== null) {
+          const inner = parseJsonIfString(groupObj[key]);
+          if (Array.isArray(inner)) return inner.filter(x => x !== null && x !== undefined);
+          if (inner && typeof inner === 'object') {
+            if (Array.isArray(inner.data)) return inner.data.filter(x => x !== null && x !== undefined);
+            const vals = Object.values(inner);
+            if (vals.length && vals.every(v => (v && typeof v === 'object') || typeof v === 'string')) return vals;
+          }
+          if (typeof inner === 'string') {
+            const list = parseClinicalList(inner);
+            if (list.length) return list;
+          }
+        }
+      }
+      return null;
+    }
+
+    function buildSlkiKriteriaTables(rawKriteria) {
+      const list = normalizeKriteriaInput(rawKriteria);
+      if (!list.length) return [];
+
+      const tables = [];
+      const headerByTingkat = new Map();
+      const orphanFlat = [];
+
+      for (const entry of list) {
+        if (typeof entry === 'string') {
+          const lbl = getKriteriaRowLabel(entry);
+          if (lbl) orphanFlat.push({ text: lbl, utama: false, rowLabels: ['', '', '', '', ''], tingkat: '' });
+          continue;
+        }
+        if (!entry || typeof entry !== 'object') continue;
+
+        const details = getKriteriaDetailArray(entry);
+        const scaleLabels = extractScaleLabels(entry, ['', '', '', '', '']);
+        const hasScale = scaleLabels.some(Boolean);
+        const tingkatKey = entry.tingkat !== undefined && entry.tingkat !== null ? String(entry.tingkat).trim() : '';
+
+        if (details && details.length > 0) {
+          const rows = details.map(dt => ({
+            text: getKriteriaRowLabel(dt),
+            utama: dt && typeof dt === 'object' ? isTruthyFlag(dt.utama ?? dt.is_utama ?? dt.prioritas) : false,
+            rowLabels: dt && typeof dt === 'object' ? extractScaleLabels(dt, scaleLabels) : scaleLabels
+          })).filter(r => r.text);
+          if (rows.length > 0) {
+            tables.push({ tingkat: tingkatKey, labels: scaleLabels, rows, scaleOnly: false });
+          }
+          continue;
+        }
+
+        const directLabel = getKriteriaRowLabel(entry);
+        if (directLabel) {
+          orphanFlat.push({
+            text: directLabel,
+            utama: isTruthyFlag(entry.utama ?? entry.is_utama ?? entry.prioritas),
+            rowLabels: scaleLabels,
+            tingkat: tingkatKey
+          });
+        } else if (hasScale && tingkatKey) {
+          headerByTingkat.set(tingkatKey, { tingkat: tingkatKey, labels: scaleLabels, rows: [], scaleOnly: false });
+        } else if (hasScale) {
+          tables.push({ tingkat: '', labels: scaleLabels, rows: [], scaleOnly: true });
+        }
+      }
+
+      const unmatchedFlat = [];
+      for (const row of orphanFlat) {
+        if (row.tingkat && headerByTingkat.has(row.tingkat)) {
+          const h = headerByTingkat.get(row.tingkat);
+          h.rows.push({
+            text: row.text,
+            utama: row.utama,
+            rowLabels: row.rowLabels.some(Boolean) ? row.rowLabels : h.labels
+          });
+        } else {
+          unmatchedFlat.push(row);
+        }
+      }
+
+      for (const h of headerByTingkat.values()) {
+        tables.push(h.rows.length > 0 ? h : { ...h, scaleOnly: true });
+      }
+
+      if (unmatchedFlat.length > 0) {
+        const groupedFlat = new Map();
+        for (const row of unmatchedFlat) {
+          const sig = row.rowLabels.join('|');
+          if (!groupedFlat.has(sig)) {
+            groupedFlat.set(sig, { tingkat: row.tingkat || '', labels: row.rowLabels, rows: [], scaleOnly: false });
+          }
+          groupedFlat.get(sig).rows.push(row);
+        }
+        for (const g of groupedFlat.values()) tables.push(g);
+      }
+
+      return tables;
+    }
+
+    function countKriteriaRows(rawKriteria) {
+      return buildSlkiKriteriaTables(rawKriteria).reduce((sum, t) => sum + t.rows.length + (t.scaleOnly ? 1 : 0), 0);
     }
 
     function normalizeSlkiItem(raw, isUtamaOverride) {
-      const kRaw = raw.kriteria;
-      let kriteriaArr = [];
-      if (Array.isArray(kRaw)) {
-        kriteriaArr = kRaw;
-      } else if (typeof kRaw === 'string' && kRaw.trim()) {
-        try {
-          const parsed = JSON.parse(kRaw);
-          if (Array.isArray(parsed)) kriteriaArr = parsed;
-        } catch (e) {}
-      }
+      const kRaw = raw.kriteria ?? raw.kriteria_hasil ?? raw.kriteriahasil ?? raw.indikator ?? raw.kriteria_h ?? raw.kriteria_list ?? [];
       return {
         id: raw.id,
         kode: normalizeKode(raw.kode),
@@ -1888,7 +2151,7 @@
         definisi: cleanSpace(raw.definisi),
         ekspektasi: cleanSpace(raw.ekspektasi || raw.ekspetasi || ''),
         is_utama: isUtamaOverride !== undefined ? isTruthyFlag(isUtamaOverride) : isTruthyFlag(raw.is_utama ?? raw.utama),
-        kriteria: kriteriaArr
+        kriteria: normalizeKriteriaInput(kRaw)
       };
     }
 
@@ -1903,7 +2166,8 @@
         } else {
           prev.is_utama = prev.is_utama || it.is_utama;
           if (!prev.definisi && it.definisi) prev.definisi = it.definisi;
-          if (it.kriteria.length > prev.kriteria.length) prev.kriteria = it.kriteria;
+          if (!prev.ekspektasi && it.ekspektasi) prev.ekspektasi = it.ekspektasi;
+          if (countKriteriaRows(it.kriteria) > countKriteriaRows(prev.kriteria)) prev.kriteria = it.kriteria;
         }
       });
       return Array.from(map.values());
@@ -2022,38 +2286,52 @@
           siki: dedupeSikiList((row.siki || []).map(x => normalizeSikiItem(x)))
         };
       }
+      if (row.id === null || row.id === undefined) {
+        return { ...row, slki: [], siki: [], relErrors: [] };
+      }
 
       let slkiItems = [];
       let sikiItems = [];
       const errors = [];
 
+      const mergeSlkiRel = (rel, obj) => {
+        if (!obj) return;
+        const objHasKriteria = countKriteriaRows(obj.kriteria ?? obj.kriteria_hasil ?? obj.kriteriahasil) > 0;
+        const merged = (!objHasKriteria && rel.kriteria !== undefined && rel.kriteria !== null)
+          ? { ...obj, kriteria: rel.kriteria }
+          : obj;
+        slkiItems.push(normalizeSlkiItem(merged, rel.is_utama ?? rel.utama));
+      };
+
       try {
-        const { data, error } = await supabaseClient
+        let relData = null;
+        let joinErr = null;
+        const res = await supabaseClient
           .from('sdki_slki')
-          .select('is_utama, slki:slki_id(*)')
+          .select('*, slki:slki_id(*)')
           .eq('sdki_id', row.id);
-        if (!error && Array.isArray(data)) {
-          data.forEach(rel => {
-            const obj = unwrapJoin(rel.slki);
-            if (obj) slkiItems.push(normalizeSlkiItem(obj, rel.is_utama));
-          });
+        if (res.error) joinErr = res.error;
+        else if (Array.isArray(res.data)) relData = res.data;
+
+        const needFallback = Boolean(joinErr) || !relData || (relData.length > 0 && relData.some(rel => !unwrapJoin(rel.slki)));
+        if (!needFallback && relData) {
+          relData.forEach(rel => mergeSlkiRel(rel, unwrapJoin(rel.slki)));
         } else {
           const { data: rels, error: relErr } = await supabaseClient
             .from('sdki_slki')
-            .select('slki_id, is_utama')
+            .select('*')
             .eq('sdki_id', row.id);
           if (relErr) {
             errors.push(`SLKI: ${relErr.message}`);
           } else if (rels && rels.length > 0) {
-            const ids = rels.map(r => r.slki_id);
-            const { data: list, error: listErr } = await supabaseClient.from('slki').select('*').in('id', ids);
-            if (listErr) errors.push(`SLKI: ${listErr.message}`);
-            else {
-              const byId = new Map((list || []).map(x => [x.id, x]));
-              rels.forEach(r => {
-                const obj = byId.get(r.slki_id);
-                if (obj) slkiItems.push(normalizeSlkiItem(obj, r.is_utama));
-              });
+            const ids = Array.from(new Set(rels.map(r => r.slki_id ?? r.id_slki).filter(v => v !== null && v !== undefined)));
+            if (ids.length > 0) {
+              const { data: list, error: listErr } = await supabaseClient.from('slki').select('*').in('id', ids);
+              if (listErr) errors.push(`SLKI: ${listErr.message}`);
+              else {
+                const byId = new Map((list || []).map(x => [String(x.id), x]));
+                rels.forEach(r => mergeSlkiRel(r, byId.get(String(r.slki_id ?? r.id_slki))));
+              }
             }
           }
         }
@@ -2062,32 +2340,40 @@
       }
 
       try {
-        const { data, error } = await supabaseClient
+        let relData = null;
+        let joinErr = null;
+        const res = await supabaseClient
           .from('sdki_siki')
-          .select('is_utama, siki:siki_id(*)')
+          .select('*, siki:siki_id(*)')
           .eq('sdki_id', row.id);
-        if (!error && Array.isArray(data)) {
-          data.forEach(rel => {
+        if (res.error) joinErr = res.error;
+        else if (Array.isArray(res.data)) relData = res.data;
+
+        const needFallback = Boolean(joinErr) || !relData || (relData.length > 0 && relData.some(rel => !unwrapJoin(rel.siki)));
+        if (!needFallback && relData) {
+          relData.forEach(rel => {
             const obj = unwrapJoin(rel.siki);
-            if (obj) sikiItems.push(normalizeSikiItem(obj, rel.is_utama));
+            if (obj) sikiItems.push(normalizeSikiItem(obj, rel.is_utama ?? rel.utama));
           });
         } else {
           const { data: rels, error: relErr } = await supabaseClient
             .from('sdki_siki')
-            .select('siki_id, is_utama')
+            .select('*')
             .eq('sdki_id', row.id);
           if (relErr) {
             errors.push(`SIKI: ${relErr.message}`);
           } else if (rels && rels.length > 0) {
-            const ids = rels.map(r => r.siki_id);
-            const { data: list, error: listErr } = await supabaseClient.from('siki').select('*').in('id', ids);
-            if (listErr) errors.push(`SIKI: ${listErr.message}`);
-            else {
-              const byId = new Map((list || []).map(x => [x.id, x]));
-              rels.forEach(r => {
-                const obj = byId.get(r.siki_id);
-                if (obj) sikiItems.push(normalizeSikiItem(obj, r.is_utama));
-              });
+            const ids = Array.from(new Set(rels.map(r => r.siki_id ?? r.id_siki).filter(v => v !== null && v !== undefined)));
+            if (ids.length > 0) {
+              const { data: list, error: listErr } = await supabaseClient.from('siki').select('*').in('id', ids);
+              if (listErr) errors.push(`SIKI: ${listErr.message}`);
+              else {
+                const byId = new Map((list || []).map(x => [String(x.id), x]));
+                rels.forEach(r => {
+                  const obj = byId.get(String(r.siki_id ?? r.id_siki));
+                  if (obj) sikiItems.push(normalizeSikiItem(obj, r.is_utama ?? r.utama));
+                });
+              }
             }
           }
         }
@@ -2341,30 +2627,38 @@
       detailBox.innerHTML = '<div class="py-12 text-center text-sm text-inkMuted dark:text-night-muted">Memuat rincian SDKI, SLKI, dan SIKI...</div>';
 
       const reqId = ++activeDxRequestId;
-      const full = await loadSdkiDetailData(row);
-      if (reqId !== activeDxRequestId) return;
-
-      selectedSdkiDetail = full;
-      renderSdkiDetail();
+      try {
+        const full = await loadSdkiDetailData(row);
+        if (reqId !== activeDxRequestId) return;
+        selectedSdkiDetail = full;
+        renderSdkiDetail();
+      } catch (err) {
+        if (reqId !== activeDxRequestId) return;
+        detailBox.innerHTML = `<div class="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/60 p-5 text-sm text-rose-900 dark:text-rose-100">Gagal memuat rincian diagnosis: ${escapeHtml(err?.message || 'Kesalahan tidak diketahui')}</div>`;
+      }
     }
 
     function backToSdkiListMobile() {
-      document.getElementById('sdki-detail-pane')?.classList.add('hidden');
-      document.getElementById('sdki-master-pane')?.classList.remove('hidden');
+      const masterPane = document.getElementById('sdki-master-pane');
+      const detailPane = document.getElementById('sdki-detail-pane');
+      if (masterPane && detailPane) {
+        detailPane.classList.add('hidden');
+        masterPane.classList.remove('hidden');
+      }
     }
 
-    function setDxTab(tab) {
-      activeDxTab = tab;
+    function setDxTab(tabId) {
+      activeDxTab = tabId;
       renderSdkiDetail();
     }
 
     function renderListBlock(title, items) {
-      if (!items.length) return '';
+      if (!items || !items.length) return '';
       return `
-        <div class="rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-4 sm:p-5 space-y-2">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-navy dark:text-honey">${escapeHtml(title)}</h4>
-          <ul class="list-disc pl-5 space-y-1.5 text-sm text-inkBody dark:text-night-text leading-relaxed">
-            ${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
+        <div class="rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-steel dark:text-honey mb-2">${escapeHtml(title)}</h4>
+          <ul class="list-disc pl-5 space-y-1 text-sm text-inkBody dark:text-night-text leading-relaxed">
+            ${items.map(it => `<li>${escapeHtml(it)}</li>`).join('')}
           </ul>
         </div>
       `;
@@ -2407,87 +2701,87 @@
       `;
     }
 
-    function renderSlkiCard(item) {
-      const kriteriaGroups = Array.isArray(item.kriteria) ? item.kriteria : [];
-      let kriteriaHtml = '';
+    function renderSlkiCard(item, defaultOpen = false) {
+      let tables = [];
+      try {
+        tables = buildSlkiKriteriaTables(item.kriteria);
+      } catch (e) {
+        tables = [];
+      }
 
-      if (kriteriaGroups.length > 0) {
-        const isGrouped = kriteriaGroups.some(g => Array.isArray(g.detail));
-        if (isGrouped) {
-          kriteriaHtml = kriteriaGroups.map(g => {
-            const details = Array.isArray(g.detail) ? g.detail : [];
-            if (!details.length) return '';
-            const headers = [g.n1 || '1', g.n2 || '2', g.n3 || '3', g.n4 || '4', g.n5 || '5'];
-            return `
-              <div class="overflow-x-auto thin-scroll rounded-2xl border border-sand dark:border-night-border">
-                <table class="w-full text-xs text-left min-w-[560px]">
-                  <thead class="bg-pastel-cool dark:bg-night-card text-navy dark:text-cream">
-                    <tr>
-                      <th class="px-3.5 py-2.5 font-bold">Kriteria Hasil</th>
-                      ${headers.map((h, i) => `<th class="px-2 py-2.5 font-bold text-center w-20">${i + 1}<br><span class="font-normal text-[10px] text-inkMuted dark:text-night-muted">${escapeHtml(h)}</span></th>`).join('')}
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-sand dark:divide-night-border bg-white dark:bg-night-surface">
-                    ${details.map(dt => {
-                      const label = cleanSpace(dt.kriteriahasil || dt.kriteria_hasil || dt.nama || '');
-                      const star = isTruthyFlag(dt.utama) ? ' <span class="text-starGold font-bold" title="Kriteria Utama">*</span>' : '';
-                      return `<tr>
-                        <td class="px-3.5 py-2.5 text-navy dark:text-cream font-medium">${escapeHtml(label)}${star}</td>
-                        ${[1,2,3,4,5].map(n => `<td class="px-2 py-2.5 text-center text-inkMuted dark:text-night-muted">${n}</td>`).join('')}
-                      </tr>`;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
-            `;
-          }).join('');
-        } else {
-          kriteriaHtml = `
-            <div class="overflow-x-auto thin-scroll rounded-2xl border border-sand dark:border-night-border">
-              <table class="w-full text-xs text-left min-w-[460px]">
+      let hasStar = false;
+      const kriteriaHtml = tables.map(tbl => {
+        const headers = tbl.labels.map((h, i) => h || `Skor ${i + 1}`);
+        const showHeaderSub = tbl.labels.some(Boolean);
+
+        if (tbl.scaleOnly) {
+          return `
+            <div class="w-full min-w-0 overflow-x-auto thin-scroll rounded-2xl border border-sand dark:border-night-border">
+              <table class="w-full text-xs text-left min-w-[480px]">
                 <thead class="bg-pastel-cool dark:bg-night-card text-navy dark:text-cream">
                   <tr>
-                    <th class="px-3.5 py-2.5 font-bold">Kriteria Hasil</th>
-                    <th class="px-2 py-2.5 font-bold text-center w-12">1</th>
-                    <th class="px-2 py-2.5 font-bold text-center w-12">2</th>
-                    <th class="px-2 py-2.5 font-bold text-center w-12">3</th>
-                    <th class="px-2 py-2.5 font-bold text-center w-12">4</th>
-                    <th class="px-2 py-2.5 font-bold text-center w-12">5</th>
+                    ${[1, 2, 3, 4, 5].map(n => `<th class="px-3 py-2.5 font-bold text-center">Skor ${n}</th>`).join('')}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-sand dark:divide-night-border bg-white dark:bg-night-surface">
-                  ${kriteriaGroups.map(dt => {
-                    const label = cleanSpace(dt.kriteriahasil || dt.kriteria_hasil || dt.nama || (typeof dt === 'string' ? dt : ''));
-                    if (!label) return '';
-                    const star = isTruthyFlag(dt.utama) ? ' <span class="text-starGold font-bold">*</span>' : '';
-                    return `<tr>
-                      <td class="px-3.5 py-2.5 text-navy dark:text-cream font-medium">${escapeHtml(label)}${star}</td>
-                      ${[1,2,3,4,5].map(n => `<td class="px-2 py-2.5 text-center text-inkMuted dark:text-night-muted">${escapeHtml(dt['n' + n] || n)}</td>`).join('')}
-                    </tr>`;
-                  }).join('')}
+                <tbody class="bg-white dark:bg-night-surface">
+                  <tr>
+                    ${headers.map(h => `<td class="px-3 py-2.5 text-center text-inkBody dark:text-night-text">${escapeHtml(h)}</td>`).join('')}
+                  </tr>
                 </tbody>
               </table>
             </div>
           `;
         }
-      }
+
+        const headerSig = tbl.labels.join('|');
+        return `
+          <div class="w-full min-w-0 overflow-x-auto thin-scroll rounded-2xl border border-sand dark:border-night-border">
+            <table class="w-full text-xs text-left min-w-[540px]">
+              <thead class="bg-pastel-cool dark:bg-night-card text-navy dark:text-cream border-b border-sand dark:border-night-border">
+                <tr>
+                  <th class="px-3.5 py-2.5 font-bold min-w-[180px]">Kriteria Hasil</th>
+                  ${headers.map((h, i) => `<th class="px-2 py-2.5 font-bold text-center w-24">${i + 1}${showHeaderSub ? `<br><span class="font-normal text-[10px] leading-tight text-inkMuted dark:text-night-muted">${escapeHtml(h)}</span>` : ''}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-sand dark:divide-night-border bg-white dark:bg-night-surface">
+                ${tbl.rows.map(r => {
+                  if (r.utama) hasStar = true;
+                  const star = r.utama ? ' <span class="text-starGold font-bold" title="Kriteria Utama">*</span>' : '';
+                  const rowDiffers = r.rowLabels.some(Boolean) && r.rowLabels.join('|') !== headerSig;
+                  return `<tr>
+                    <td class="px-3.5 py-2.5 text-navy dark:text-cream font-medium leading-snug">${escapeHtml(r.text)}${star}</td>
+                    ${[1, 2, 3, 4, 5].map((n, i) => {
+                      const cellText = rowDiffers && r.rowLabels[i] ? r.rowLabels[i] : String(n);
+                      return `<td class="px-2 py-2.5 text-center text-inkMuted dark:text-night-muted font-medium">${escapeHtml(cellText)}</td>`;
+                    }).join('')}
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      const shouldOpen = Boolean(defaultOpen || item.is_utama);
 
       return `
-        <details class="rounded-2xl border border-sand dark:border-night-border bg-white dark:bg-night-surface overflow-hidden group" ${item.is_utama ? 'open' : ''}>
+        <details class="rounded-2xl border border-sand dark:border-night-border bg-white dark:bg-night-surface overflow-hidden group min-w-0" ${shouldOpen ? 'open' : ''}>
           <summary class="cursor-pointer px-4 py-3.5 ${item.is_utama ? 'bg-pastel-warm dark:bg-night-card' : 'bg-cream dark:bg-night-card/60'} hover:bg-badge-amber/50 dark:hover:bg-night-card flex items-center justify-between gap-3 list-none transition">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 ${item.kode ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-badge-cool dark:bg-steel/40 text-navy dark:text-cream">${escapeHtml(item.kode)}</span>` : ''}
                 ${item.is_utama ? '<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-honey text-navy">Utama</span>' : '<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white dark:bg-night-bg border border-sand dark:border-night-border text-inkBody dark:text-night-text">Tambahan</span>'}
+                ${tables.length ? `<span class="text-[11px] text-inkMuted dark:text-night-muted">${countKriteriaRows(item.kriteria)} kriteria</span>` : ''}
               </div>
               <div class="text-sm font-bold text-navy dark:text-cream mt-1.5">${escapeHtml(item.luaran)}</div>
             </div>
             <i class="fa-solid fa-chevron-down text-xs text-navy dark:text-honey transition-transform group-open:rotate-180 shrink-0" aria-hidden="true"></i>
           </summary>
-          <div class="p-4 sm:p-5 space-y-3 border-t border-sand dark:border-night-border">
+          <div class="p-4 sm:p-5 space-y-3 border-t border-sand dark:border-night-border min-w-0">
             ${item.definisi ? `<p class="text-sm text-inkBody dark:text-night-text leading-relaxed"><strong class="text-navy dark:text-cream">Definisi:</strong> ${escapeHtml(item.definisi)}</p>` : ''}
             ${item.ekspektasi ? `<p class="text-sm text-inkBody dark:text-night-text"><strong class="text-navy dark:text-cream">Ekspektasi:</strong> ${escapeHtml(item.ekspektasi)}</p>` : ''}
-            ${kriteriaHtml || '<p class="text-xs text-inkMuted dark:text-night-muted">Rincian kriteria hasil belum tersedia.</p>'}
+            ${kriteriaHtml || '<p class="text-xs text-inkMuted dark:text-night-muted">Rincian tabel kriteria hasil belum tersedia pada data luaran ini.</p>'}
+            ${hasStar ? '<p class="text-[11px] text-inkMuted dark:text-night-muted"><span class="text-starGold font-bold">*</span> Menandakan kriteria hasil utama.</p>' : ''}
           </div>
         </details>
       `;
@@ -2499,10 +2793,11 @@
       }
       const utama = list.filter(x => x.is_utama);
       const tambahan = list.filter(x => !x.is_utama);
+      const openFirstTambahan = utama.length === 0;
       return `
-        <div class="space-y-5">
-          ${utama.length ? `<div class="space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-navy dark:text-honey">Luaran Utama (${utama.length})</h4>${utama.map(renderSlkiCard).join('')}</div>` : ''}
-          ${tambahan.length ? `<div class="space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-inkMuted dark:text-night-muted">Luaran Tambahan (${tambahan.length})</h4>${tambahan.map(renderSlkiCard).join('')}</div>` : ''}
+        <div class="space-y-5 min-w-0">
+          ${utama.length ? `<div class="space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-navy dark:text-honey">Luaran Utama (${utama.length})</h4>${utama.map(it => renderSlkiCard(it, true)).join('')}</div>` : ''}
+          ${tambahan.length ? `<div class="space-y-3"><h4 class="text-xs font-bold uppercase tracking-wider text-inkMuted dark:text-night-muted">Luaran Tambahan (${tambahan.length})</h4>${tambahan.map((it, idx) => renderSlkiCard(it, openFirstTambahan && idx === 0)).join('')}</div>` : ''}
         </div>
       `;
     }
@@ -2576,17 +2871,21 @@
       ];
 
       let bodyHtml = '';
-      if (activeDxTab === 'sdki') bodyHtml = renderSdkiSection(d);
-      else if (activeDxTab === 'slki') bodyHtml = renderSlkiSection(d.slki);
-      else if (activeDxTab === 'siki') bodyHtml = renderSikiSection(d.siki);
-      else {
-        bodyHtml = `
-          <div class="space-y-7">
-            <div class="space-y-3"><h3 class="font-serif text-base font-bold text-navy dark:text-honey border-b border-sand dark:border-night-border pb-2">Bagian 1: Diagnosis (SDKI)</h3>${renderSdkiSection(d)}</div>
-            <div class="space-y-3"><h3 class="font-serif text-base font-bold text-navy dark:text-honey border-b border-sand dark:border-night-border pb-2">Bagian 2: Luaran (SLKI)</h3>${renderSlkiSection(d.slki)}</div>
-            <div class="space-y-3"><h3 class="font-serif text-base font-bold text-navy dark:text-honey border-b border-sand dark:border-night-border pb-2">Bagian 3: Intervensi (SIKI)</h3>${renderSikiSection(d.siki)}</div>
-          </div>
-        `;
+      try {
+        if (activeDxTab === 'sdki') bodyHtml = renderSdkiSection(d);
+        else if (activeDxTab === 'slki') bodyHtml = renderSlkiSection(d.slki);
+        else if (activeDxTab === 'siki') bodyHtml = renderSikiSection(d.siki);
+        else {
+          bodyHtml = `
+            <div class="space-y-7 min-w-0">
+              <div class="space-y-3"><h3 class="font-serif text-base font-bold text-navy dark:text-honey border-b border-sand dark:border-night-border pb-2">Bagian 1: Diagnosis (SDKI)</h3>${renderSdkiSection(d)}</div>
+              <div class="space-y-3 min-w-0"><h3 class="font-serif text-base font-bold text-navy dark:text-honey border-b border-sand dark:border-night-border pb-2">Bagian 2: Luaran (SLKI)</h3>${renderSlkiSection(d.slki)}</div>
+              <div class="space-y-3"><h3 class="font-serif text-base font-bold text-navy dark:text-honey border-b border-sand dark:border-night-border pb-2">Bagian 3: Intervensi (SIKI)</h3>${renderSikiSection(d.siki)}</div>
+            </div>
+          `;
+        }
+      } catch (err) {
+        bodyHtml = `<div class="rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/60 p-4 text-sm text-rose-900 dark:text-rose-100">Terjadi kendala saat menampilkan rincian: ${escapeHtml(err?.message || 'Data tidak valid.')}</div>`;
       }
 
       const relErrHtml = d.relErrors && d.relErrors.length
@@ -2594,7 +2893,7 @@
         : '';
 
       box.innerHTML = `
-        <div class="space-y-5">
+        <div class="space-y-5 min-w-0">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="space-y-2.5 min-w-0">
               <button type="button" onclick="backToSdkiListMobile()" class="lg:hidden inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full border border-navy/30 dark:border-night-border text-xs font-semibold text-navy dark:text-cream mb-1">
@@ -2658,6 +2957,22 @@
       copyTextFallback(lines.join('\n'));
     }
 
+    function openEditSdkiModalByKode(kode) {
+      if (currentUser?.role !== 'admin') return;
+      const row = sdkiRows.find(r => r.kode === kode);
+      if (!row) {
+        showToast('Data diagnosis tidak ditemukan.', 'warning');
+        return;
+      }
+      selectedSdkiKode = kode;
+      selectedSdkiDetail = {
+        ...row,
+        slki: selectedSdkiDetail?.kode === kode ? (selectedSdkiDetail.slki || []) : (row.slki || []),
+        siki: selectedSdkiDetail?.kode === kode ? (selectedSdkiDetail.siki || []) : (row.siki || [])
+      };
+      openEditSdkiModal();
+    }
+
     function openEditSdkiModal() {
       const d = selectedSdkiDetail;
       if (!d || currentUser?.role !== 'admin') return;
@@ -2685,7 +3000,7 @@
       const d = selectedSdkiDetail;
       if (!d) return;
       const btn = document.getElementById('btn-save-sdki');
-      btn.disabled = true;
+      if (btn) btn.disabled = true;
 
       const updated = {
         kategori: normalizeKategori(document.getElementById('edit-sdki-kategori').value),
@@ -2718,14 +3033,17 @@
             gtminorobj: parseClinicalList(updated.gt_minor_obj),
             kondisi: parseClinicalList(updated.kondisi_klinis)
           };
-          const { error } = await supabaseClient.from('sdki_master').update({
-            kategori: updated.kategori,
-            subkategori: updated.subkategori,
-            diagnosis: updated.diagnosis,
-            definisi: updated.definisi,
-            detil_sdki,
-            updated_at: new Date().toISOString()
-          }).eq('kode', d.kode);
+          const { error } = await supabaseClient
+            .from('sdki_master')
+            .update({
+              kategori: updated.kategori,
+              subkategori: updated.subkategori,
+              diagnosis: updated.diagnosis,
+              definisi: updated.definisi,
+              detil_sdki,
+              updated_at: new Date().toISOString()
+            })
+            .eq('kode', d.kode);
           if (error) {
             showToast(`Gagal menyimpan: ${error.message}`, 'error');
             return;
@@ -2733,100 +3051,234 @@
         }
 
         const idx = sdkiRows.findIndex(r => r.kode === d.kode);
-        if (idx >= 0) sdkiRows[idx] = { ...sdkiRows[idx], ...updated };
+        if (idx >= 0) {
+          sdkiRows[idx] = { ...sdkiRows[idx], ...updated };
+        }
         selectedSdkiDetail = { ...selectedSdkiDetail, ...updated };
+
         refreshSdkiFilterOptions();
-        renderDiagnosaList();
-        renderSdkiDetail();
-        if (currentRoute === 'admin') renderAdminPanel();
+        if (currentRoute === 'diagnosa') {
+          renderDiagnosaList();
+          renderSdkiDetail();
+        }
+        if (currentRoute === 'admin') {
+          renderAdminPanel();
+        }
         closeEditSdkiModal();
         showToast('Perubahan diagnosis berhasil disimpan.', 'success');
       } catch (err) {
-        showToast('Terjadi gangguan saat menyimpan diagnosis.', 'error');
+        showToast(`Terjadi kesalahan saat menyimpan: ${err?.message || 'Unknown error'}`, 'error');
       } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
       }
     }
 
-    function openEditSdkiModalByKode(kode) {
-      if (currentUser?.role !== 'admin') return;
-      const row = sdkiRows.find(r => r.kode === kode);
-      if (!row) return;
-      selectedSdkiDetail = row;
-      openEditSdkiModal();
-    }
-
     // =====================================================================
-    // MODUL MATERI, BELAJAR EKG & MEDIA READER (VIDEO / PDF / PENGANTAR)
+    // MATERI, VIDEO (YOUTUBE / SHORTS / TIKTOK / GDRIVE) & PDF
     // =====================================================================
     function getMateriGroup(m) {
-      const k = cleanSpace(m?.kategori || '').toLowerCase();
-      if (k.includes('ekg') || k.includes('ecg') || k.includes('elektrokardio')) return 'ekg';
-      if (k.includes('pemeriksaan fisik') || k.includes('pemfis') || k.includes('pengkajian fisik') || k.includes('auskultasi')) return 'pemfis';
+      const kat = cleanSpace(m?.kategori || '').toLowerCase();
+      if (/\b(ekg|ecg|elektrokardiogra|aritmia)\b/.test(kat)) return 'ekg';
+      if (/(pemeriksaan fisik|pemfis|head-to-toe|head to toe|suara paru|auskultasi|ttv)/.test(kat)) return 'pemfis';
       return 'materi';
     }
 
-    function getMateriGroupLabel(g) {
-      if (g === 'ekg') return 'EKG Dasar';
-      if (g === 'pemfis') return 'Pemeriksaan Fisik';
+    function getMateriGroupLabel(group) {
+      if (group === 'ekg') return 'EKG Dasar';
+      if (group === 'pemfis') return 'Pemeriksaan Fisik';
       return 'Materi Keperawatan';
     }
 
-    function parseVideoEmbedUrl(url) {
+    function renderMateriCategories() {
+      const box = document.getElementById('materi-category-filters');
+      if (!box) return;
+      const cats = Array.from(new Set(materiList.map(m => cleanSpace(m.kategori)).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'id'));
+      if (selectedMateriCategory !== 'Semua' && !cats.includes(selectedMateriCategory)) {
+        selectedMateriCategory = 'Semua';
+      }
+      const allCats = ['Semua', ...cats];
+      box.innerHTML = allCats.map(cat => {
+        const active = selectedMateriCategory === cat;
+        return `<button type="button" data-materi-cat="${escapeHtml(cat)}" onclick="setMateriCategory(this.dataset.materiCat)"
+          class="min-h-[38px] px-4 rounded-full border text-xs font-semibold transition ${
+            active
+              ? 'bg-navy border-navy text-white dark:bg-honey dark:border-honey dark:text-navy shadow-sm'
+              : 'bg-cream dark:bg-night-card border-sand dark:border-night-border text-navy dark:text-night-text hover:bg-pastel-cool dark:hover:bg-steel/30'
+          }">${escapeHtml(cat)}</button>`;
+      }).join('');
+    }
+
+    function setMateriCategory(cat) {
+      selectedMateriCategory = cat || 'Semua';
+      renderMateriCategories();
+      renderMateriList();
+    }
+
+    function renderMateriList() {
+      const grid = document.getElementById('materi-grid');
+      if (!grid) return;
+      const q = cleanSpace(document.getElementById('materi-search')?.value || '').toLowerCase();
+      const filtered = materiList.filter(m => {
+        if (selectedMateriCategory !== 'Semua' && cleanSpace(m.kategori) !== selectedMateriCategory) return false;
+        if (!q) return true;
+        return [m.judul, m.kategori, m.ringkasan, m.pengantar].some(f => String(f || '').toLowerCase().includes(q));
+      });
+
+      if (!filtered.length) {
+        const isAdmin = currentUser?.role === 'admin';
+        grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-3xl border border-dashed border-sand dark:border-night-border bg-white dark:bg-night-surface p-8 text-center space-y-3">
+          <p class="text-sm text-inkMuted dark:text-night-muted">${
+            materiList.length === 0 ? 'Belum ada modul materi yang tersedia.' : 'Tidak ada materi yang cocok dengan filter pencarian.'
+          }</p>
+          ${isAdmin && materiList.length === 0 ? `<button type="button" onclick="openAdminModal('materi_lms', null, 'Keperawatan Medikal Bedah')" class="min-h-[42px] px-5 rounded-full bg-navy dark:bg-honey text-white dark:text-navy text-xs font-semibold">+ Tambah Materi Pertama</button>` : ''}
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((m, idx) => buildMateriCardHtml(m, idx, 'materi')).join('');
+    }
+
+    function openMateriDetail(id, returnRoute = 'materi') {
+      const item = materiList.find(m => Number(m.id) === Number(id));
+      if (!item) {
+        showToast('Modul materi tidak ditemukan.', 'warning');
+        return;
+      }
+      openMediaReader(item, returnRoute);
+    }
+
+    function openLocalPdfPreview(event, returnRoute = 'materi') {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      if (activePdfBlobUrl) {
+        try { URL.revokeObjectURL(activePdfBlobUrl); } catch (e) {}
+        activePdfBlobUrl = null;
+      }
+      activePdfBlobUrl = URL.createObjectURL(file);
+      activeMateriLocalPdf = {
+        id: -1,
+        judul: file.name.replace(/\.pdf$/i, '') || 'Dokumen PDF Lokal',
+        kategori: returnRoute === 'ekg' ? 'EKG Dasar' : returnRoute === 'pemfis' ? 'Pemeriksaan Fisik' : 'PDF Lokal',
+        ringkasan: `Berkas lokal (${Math.max(1, Math.round(file.size / 1024))} KB) dibuka langsung di browser.`,
+        pengantar: 'Dokumen PDF ini dibaca secara lokal dari perangkat Anda dan tidak diunggah ke server mana pun.',
+        video_url: '',
+        pdf_url: activePdfBlobUrl
+      };
+      event.target.value = '';
+      openMediaReader(activeMateriLocalPdf, returnRoute, 'pdf');
+    }
+
+    function parseVideoEmbed(url) {
       const s = safeHref(url);
       if (!s) return null;
-      const ytWatch = s.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
-      if (ytWatch) return `https://www.youtube.com/embed/${ytWatch[1]}?rel=0`;
-      const gdFile = s.match(/drive\.google\.com\/file\/d\/([^/]+)/);
-      if (gdFile) return `https://drive.google.com/file/d/${gdFile[1]}/preview`;
-      const gdId = s.match(/drive\.google\.com\/open\?id=([^&]+)/);
-      if (gdId) return `https://drive.google.com/file/d/${gdId[1]}/preview`;
-      return null;
+
+      const ytShorts = s.match(/(?:youtube\.com|m\.youtube\.com)\/shorts\/([A-Za-z0-9_-]{11})/i);
+      if (ytShorts) {
+        return { provider: 'youtube_shorts', label: 'YouTube Shorts', embedUrl: `https://www.youtube.com/embed/${ytShorts[1]}?rel=0`, isPortrait: true, rawUrl: s };
+      }
+
+      const ytWatch = s.match(/(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/live\/|m\.youtube\.com\/watch\?(?:[^#]*&)?v=)([A-Za-z0-9_-]{11})/i);
+      if (ytWatch) {
+        return { provider: 'youtube', label: 'YouTube', embedUrl: `https://www.youtube.com/embed/${ytWatch[1]}?rel=0`, isPortrait: false, rawUrl: s };
+      }
+
+      const ttFull = s.match(/(?:tiktok\.com\/@[^/]+\/video\/|m\.tiktok\.com\/v\/|tiktok\.com\/embed\/v2\/|tiktok\.com\/player\/v1\/)(\d{10,24})/i);
+      if (ttFull) {
+        return { provider: 'tiktok', label: 'TikTok', embedUrl: `https://www.tiktok.com/player/v1/${ttFull[1]}?music_info=1&description=1`, isPortrait: true, rawUrl: s };
+      }
+
+      if (/(?:vt|vm)\.tiktok\.com\/|tiktok\.com\/t\//i.test(s)) {
+        return { provider: 'tiktok_short', label: 'TikTok', embedUrl: null, isPortrait: true, rawUrl: s };
+      }
+
+      const gdFile = s.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
+      if (gdFile) {
+        return { provider: 'gdrive', label: 'Google Drive', embedUrl: `https://drive.google.com/file/d/${gdFile[1]}/preview`, isPortrait: false, rawUrl: s };
+      }
+
+      const gdId = s.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([^&#]+)/i);
+      if (gdId) {
+        return { provider: 'gdrive', label: 'Google Drive', embedUrl: `https://drive.google.com/file/d/${gdId[1]}/preview`, isPortrait: false, rawUrl: s };
+      }
+
+      if (/\.(mp4|webm|ogg|m4v)(?:[?#]|$)/i.test(s)) {
+        return { provider: 'direct_video', label: 'Video', embedUrl: s, isPortrait: false, rawUrl: s };
+      }
+
+      return { provider: 'external', label: 'Video', embedUrl: null, isPortrait: false, rawUrl: s };
+    }
+
+    function parseVideoEmbedUrl(url) {
+      return parseVideoEmbed(url)?.embedUrl || null;
+    }
+
+    function parsePdfPreview(url) {
+      const s = safeHref(url, true);
+      if (!s) return null;
+      if (s.startsWith('blob:')) return { type: 'blob', previewUrl: s, gviewerUrl: '', rawUrl: s };
+
+      const gdFile = s.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
+      if (gdFile) return { type: 'gdrive', previewUrl: `https://drive.google.com/file/d/${gdFile[1]}/preview`, gviewerUrl: '', rawUrl: s };
+
+      const gdId = s.match(/drive\.google\.com\/(?:open|uc)\?(?:[^#]*&)?id=([^&#]+)/i);
+      if (gdId) return { type: 'gdrive', previewUrl: `https://drive.google.com/file/d/${gdId[1]}/preview`, gviewerUrl: '', rawUrl: s };
+
+      const gDocs = s.match(/docs\.google\.com\/document\/d\/([^/?#]+)/i);
+      if (gDocs) return { type: 'gdrive', previewUrl: `https://docs.google.com/document/d/${gDocs[1]}/preview`, gviewerUrl: '', rawUrl: s };
+
+      return {
+        type: 'direct',
+        previewUrl: s,
+        gviewerUrl: `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(s)}`,
+        rawUrl: s
+      };
     }
 
     function parsePdfPreviewUrl(url) {
-      const s = safeHref(url, true);
-      if (!s) return '';
-      const gdFile = s.match(/drive\.google\.com\/file\/d\/([^/]+)/);
-      if (gdFile) return `https://drive.google.com/file/d/${gdFile[1]}/preview`;
-      const gdId = s.match(/drive\.google\.com\/open\?id=([^&]+)/);
-      if (gdId) return `https://drive.google.com/file/d/${gdId[1]}/preview`;
-      return s;
+      return parsePdfPreview(url)?.previewUrl || '';
     }
 
     function buildMateriCardHtml(m, idx, returnRoute) {
       const hasIntro = Boolean(cleanSpace(m.pengantar));
-      const hasVideo = Boolean(cleanSpace(m.video_url));
-      const hasPdf = Boolean(cleanSpace(m.pdf_url));
+      const videoInfo = parseVideoEmbed(m.video_url);
+      const hasPdf = Boolean(parsePdfPreview(m.pdf_url));
       const isWarm = idx % 2 === 1;
       const isAdmin = currentUser?.role === 'admin';
+      const iconCls = videoInfo?.provider === 'tiktok' || videoInfo?.provider === 'tiktok_short'
+        ? 'fa-brands fa-tiktok'
+        : videoInfo
+          ? 'fa-solid fa-play'
+          : hasPdf
+            ? 'fa-solid fa-file-pdf'
+            : 'fa-solid fa-book-open';
+
       return `
-        <article class="rounded-3xl ${isWarm ? 'bg-pastel-warm' : 'bg-pastel-cool'} dark:bg-night-surface border border-transparent dark:border-night-border p-6 flex flex-col justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
+        <article onclick="openMateriDetail(${Number(m.id)}, '${returnRoute}')" class="cursor-pointer rounded-3xl ${isWarm ? 'bg-pastel-warm' : 'bg-pastel-cool'} dark:bg-night-surface border border-transparent dark:border-night-border p-6 flex flex-col justify-between gap-5 hover:-translate-y-1 transition-all duration-200">
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
               <span class="inline-flex px-3 py-1 rounded-full ${isWarm ? 'bg-badge-amber dark:bg-honey/25 text-navy dark:text-honey' : 'bg-badge-cool dark:bg-steel/35 text-navy dark:text-cream'} text-[11px] font-semibold">${escapeHtml(m.kategori || 'Umum')}</span>
               <div class="w-9 h-9 rounded-full ${isWarm ? 'bg-badge-amber dark:bg-honey/25 text-navy dark:text-honey' : 'bg-badge-cool dark:bg-steel/35 text-navy dark:text-cream'} flex items-center justify-center shrink-0">
-                <i class="fa-solid ${hasVideo ? 'fa-play' : hasPdf ? 'fa-file-pdf' : 'fa-book-open'} text-xs" aria-hidden="true"></i>
+                <i class="${iconCls} text-xs" aria-hidden="true"></i>
               </div>
             </div>
             <h3 class="font-serif text-lg font-bold text-navy dark:text-cream leading-snug">${escapeHtml(m.judul)}</h3>
             <p class="text-sm text-inkBody dark:text-night-text line-clamp-3 leading-relaxed">${escapeHtml(m.ringkasan || '')}</p>
             <div class="flex flex-wrap gap-1.5 pt-1 text-[11px] font-semibold text-navy dark:text-night-text">
               ${hasIntro ? '<span class="px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-night-card">Pengantar</span>' : ''}
-              ${hasVideo ? '<span class="px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-night-card">Video</span>' : ''}
+              ${videoInfo ? `<span class="px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-night-card">${escapeHtml(videoInfo.label)}</span>` : ''}
               ${hasPdf ? '<span class="px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-night-card">PDF</span>' : ''}
             </div>
           </div>
           <div class="space-y-2">
-            <button type="button" onclick="openMateriDetail(${Number(m.id)}, '${returnRoute}')"
+            <button type="button" onclick="event.stopPropagation(); openMateriDetail(${Number(m.id)}, '${returnRoute}')"
               class="w-full min-h-[44px] px-5 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover text-white dark:text-navy text-sm font-semibold inline-flex items-center justify-center gap-2 transition active:scale-[0.98]">
-              <span>Buka materi</span>
+              <span>Buka preview</span>
               <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
             </button>
             ${isAdmin ? `
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="openAdminModal('materi_lms', ${Number(m.id)})" class="min-h-[36px] rounded-full bg-white/90 dark:bg-night-card border border-sand dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:border-navy transition">Edit</button>
-                <button type="button" onclick="adminDeleteRow('materi_lms', ${Number(m.id)})" class="min-h-[36px] rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-xs font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-100 transition">Hapus</button>
+                <button type="button" onclick="event.stopPropagation(); openAdminModal('materi_lms', ${Number(m.id)})" class="min-h-[36px] rounded-full bg-white/90 dark:bg-night-card border border-sand dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:border-navy transition">Edit</button>
+                <button type="button" onclick="event.stopPropagation(); adminDeleteRow('materi_lms', ${Number(m.id)})" class="min-h-[36px] rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-900 text-xs font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-100 transition">Hapus</button>
               </div>
             ` : ''}
           </div>
@@ -2834,71 +3286,24 @@
       `;
     }
 
-    function renderMateriCategories() {
-      const box = document.getElementById('materi-category-filters');
-      if (!box) return;
-      const cats = ['Semua', ...Array.from(new Set(materiList.map(m => cleanSpace(m.kategori)).filter(Boolean)))];
-      if (!cats.includes(selectedMateriCategory)) selectedMateriCategory = 'Semua';
-      box.innerHTML = cats.map(c => {
-        const active = c === selectedMateriCategory;
-        return `<button type="button" data-cat="${escapeHtml(c)}" onclick="selectedMateriCategory=this.dataset.cat; renderMateriCategories(); renderMateriList();"
-          class="min-h-[38px] px-4 rounded-full text-xs font-semibold border transition ${
-            active
-              ? 'bg-navy border-navy text-white dark:bg-honey dark:border-honey dark:text-navy'
-              : 'bg-cream dark:bg-night-card border-sand dark:border-night-border text-navy dark:text-night-text hover:bg-pastel-cool dark:hover:bg-steel/30'
-          }">${escapeHtml(c)}</button>`;
-      }).join('');
+    function setMediaReaderTab(tab) {
+      activeMediaTab = tab;
+      if (activeMediaItem) openMediaReader(activeMediaItem, activeMediaReturnRoute);
     }
 
-    function renderMateriList() {
-      const q = cleanSpace(document.getElementById('materi-search')?.value || '').toLowerCase();
-      const grid = document.getElementById('materi-grid');
-      if (!grid) return;
-      const items = materiList.filter(m => {
-        if (selectedMateriCategory !== 'Semua' && cleanSpace(m.kategori) !== selectedMateriCategory) return false;
-        if (!q) return true;
-        return [m.judul, m.kategori, m.ringkasan, m.pengantar].some(f => String(f || '').toLowerCase().includes(q));
-      });
-
-      if (!items.length) {
-        const isAdmin = currentUser?.role === 'admin';
-        grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-3xl border border-dashed border-sand dark:border-night-border bg-white dark:bg-night-surface p-8 text-center space-y-3">
-          <p class="text-sm text-inkMuted dark:text-night-muted">${materiList.length === 0 ? 'Belum ada materi yang tersimpan di database.' : 'Tidak ada materi yang cocok dengan pencarian.'}</p>
-          ${isAdmin && materiList.length === 0 ? `<button type="button" onclick="openAdminModal('materi_lms', null, 'Keperawatan Medikal Bedah')" class="min-h-[42px] px-5 rounded-full bg-navy dark:bg-honey text-white dark:text-navy text-xs font-semibold">+ Tambah Materi Pertama</button>` : ''}
-        </div>`;
-        return;
-      }
-
-      grid.innerHTML = items.map((m, idx) => buildMateriCardHtml(m, idx, 'materi')).join('');
+    function togglePdfViewerMode() {
+      activePdfUseGviewer = !activePdfUseGviewer;
+      if (activeMediaItem) openMediaReader(activeMediaItem, activeMediaReturnRoute);
     }
 
-    function openLocalPdfPreview(event, returnRoute = 'materi') {
-      const file = event.target.files?.[0];
-      event.target.value = '';
-      if (!file) return;
-      if (activePdfBlobUrl) URL.revokeObjectURL(activePdfBlobUrl);
-      activePdfBlobUrl = URL.createObjectURL(file);
-      activeMateriLocalPdf = {
-        id: -1,
-        judul: file.name.replace(/\.pdf$/i, ''),
-        kategori: 'PDF Lokal',
-        ringkasan: 'Berkas PDF lokal yang dibuka langsung dari perangkat Anda.',
-        pengantar: 'Berkas ini hanya dipratinjau di browser Anda dan tidak diunggah ke server.',
-        video_url: '',
-        pdf_url: activePdfBlobUrl
-      };
-      openMediaReader(activeMateriLocalPdf, returnRoute);
-    }
-
-    function openMateriDetail(id, returnRoute = 'materi') {
-      const item = materiList.find(m => Number(m.id) === Number(id));
-      if (!item) return;
-      openMediaReader(item, returnRoute);
-    }
-
-    function openMediaReader(m, returnRoute = 'materi') {
+    function openMediaReader(m, returnRoute = 'materi', initialTab = null) {
       stopLungSound();
       stopEkgAnimation();
+      const isNewItem = !activeMediaItem || String(activeMediaItem.id) !== String(m.id) || (initialTab && m.id === -1);
+      if (isNewItem) {
+        activeMediaTab = initialTab || 'semua';
+        activePdfUseGviewer = false;
+      }
       activeMediaReturnRoute = returnRoute || 'materi';
       activeMediaItem = m;
       currentRoute = 'media-reader';
@@ -2915,11 +3320,61 @@
         ekg: 'Kembali ke Belajar EKG',
         pemfis: 'Kembali ke Pemeriksaan Fisik'
       };
-      const videoEmbed = parseVideoEmbedUrl(m.video_url);
-      const rawVideoHref = safeHref(m.video_url);
-      const pdfPreview = parsePdfPreviewUrl(m.pdf_url);
-      const rawPdfHref = safeHref(m.pdf_url, true);
+      const videoInfo = parseVideoEmbed(m.video_url);
+      const pdfInfo = parsePdfPreview(m.pdf_url);
       const isEditableAdmin = currentUser?.role === 'admin' && Number(m.id) > 0;
+      const showIntro = activeMediaTab === 'semua' || activeMediaTab === 'pengantar';
+      const showVideo = activeMediaTab === 'semua' || activeMediaTab === 'video';
+      const showPdf = activeMediaTab === 'semua' || activeMediaTab === 'pdf';
+
+      const readerTabs = [
+        { id: 'semua', label: 'Semua' },
+        { id: 'pengantar', label: 'Pengantar' },
+        { id: 'video', label: videoInfo ? `Video (${videoInfo.label})` : 'Video' },
+        { id: 'pdf', label: 'PDF' }
+      ];
+
+      let videoHtml = '<div class="rounded-2xl border border-dashed border-sand dark:border-night-border p-5 text-sm text-inkMuted dark:text-night-muted">Belum ada tautan video YouTube, TikTok, atau Google Drive untuk materi ini.</div>';
+      if (videoInfo) {
+        if (videoInfo.provider === 'youtube' || videoInfo.provider === 'gdrive') {
+          videoHtml = `<div class="aspect-video w-full rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-navy">
+            <iframe src="${escapeHtml(videoInfo.embedUrl)}" title="Video ${escapeHtml(videoInfo.label)} ${escapeHtml(m.judul)}" class="w-full h-full" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+          </div>`;
+        } else if (videoInfo.provider === 'youtube_shorts') {
+          videoHtml = `<div class="w-full max-w-[360px] mx-auto aspect-[9/16] rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-navy">
+            <iframe src="${escapeHtml(videoInfo.embedUrl)}" title="YouTube Shorts ${escapeHtml(m.judul)}" class="w-full h-full" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+          </div>`;
+        } else if (videoInfo.provider === 'tiktok') {
+          videoHtml = `<div class="w-full max-w-[360px] mx-auto h-[640px] max-h-[78vh] rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-black">
+            <iframe src="${escapeHtml(videoInfo.embedUrl)}" title="Video TikTok ${escapeHtml(m.judul)}" class="w-full h-full" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; encrypted-media"></iframe>
+          </div>`;
+        } else if (videoInfo.provider === 'tiktok_short') {
+          videoHtml = `<div class="rounded-2xl border border-sand dark:border-night-border bg-navy text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-2 text-xs font-bold text-honey"><i class="fa-brands fa-tiktok" aria-hidden="true"></i><span>Tautan Pendek TikTok</span></div>
+              <p class="text-sm text-[#D6DFEB] leading-relaxed">Tautan pendek belum dapat diputar langsung di dalam halaman. Klik tombol di samping untuk membuka di TikTok (atau gunakan tautan penuh <code>tiktok.com/@akun/video/ID</code> agar player tampil langsung).</p>
+            </div>
+            <a href="${escapeHtml(videoInfo.rawUrl)}" target="_blank" rel="noopener noreferrer" class="min-h-[44px] px-5 rounded-full bg-honey hover:bg-honey-hover text-navy text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 transition">
+              <span>Tonton di TikTok</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[11px]" aria-hidden="true"></i>
+            </a>
+          </div>`;
+        } else if (videoInfo.provider === 'direct_video') {
+          videoHtml = `<div class="w-full rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-black">
+            <video src="${escapeHtml(videoInfo.embedUrl)}" controls playsinline class="w-full max-h-[70vh]"></video>
+          </div>`;
+        } else {
+          videoHtml = `<div class="rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-4 text-sm text-inkBody dark:text-night-text">Tautan video tersedia: <a href="${escapeHtml(videoInfo.rawUrl)}" target="_blank" rel="noopener noreferrer" class="text-navy dark:text-honey font-semibold underline">Putar video eksternal</a>.</div>`;
+        }
+      }
+
+      let pdfHtml = '<div class="rounded-2xl border border-dashed border-sand dark:border-night-border p-5 text-sm text-inkMuted dark:text-night-muted">Belum ada dokumen PDF untuk materi ini.</div>';
+      if (pdfInfo) {
+        const activePdfSrc = pdfInfo.type === 'direct' && activePdfUseGviewer ? pdfInfo.gviewerUrl : pdfInfo.previewUrl;
+        pdfHtml = `<div class="w-full h-[68vh] min-h-[400px] rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-cream dark:bg-night-bg">
+          <iframe src="${escapeHtml(activePdfSrc)}" title="Dokumen PDF ${escapeHtml(m.judul)}" class="w-full h-full"></iframe>
+        </div>`;
+      }
 
       view.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2935,44 +3390,51 @@
         </div>
 
         <div class="rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-6 sm:p-8 space-y-6">
-          <div class="space-y-2.5 border-b border-sand dark:border-night-border pb-5">
+          <div class="space-y-3 border-b border-sand dark:border-night-border pb-5">
             <span class="inline-flex px-3.5 py-1 rounded-full bg-badge-cool dark:bg-steel/35 text-navy dark:text-cream text-xs font-semibold">${escapeHtml(m.kategori || 'Umum')}</span>
             <h3 class="font-serif text-2xl font-bold text-navy dark:text-cream">${escapeHtml(m.judul)}</h3>
             ${m.ringkasan ? `<p class="text-sm text-inkBody dark:text-night-text leading-relaxed">${escapeHtml(m.ringkasan)}</p>` : ''}
-          </div>
-
-          <div class="space-y-2.5">
-            <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-steel dark:text-honey">Pengantar Materi</h4>
-            <div class="rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-5 text-sm text-inkBody dark:text-night-text leading-relaxed whitespace-pre-line">${escapeHtml(m.pengantar || 'Belum ada pengantar tertulis untuk modul ini.')}</div>
-          </div>
-
-          <div class="space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-steel dark:text-honey">Preview Video</h4>
-              ${rawVideoHref ? `<a href="${escapeHtml(rawVideoHref)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-navy dark:text-honey underline">Buka di tab baru</a>` : ''}
+            <div role="tablist" aria-label="Filter tampilan materi" class="flex flex-wrap gap-2 pt-2">
+              ${readerTabs.map(t => `
+                <button type="button" role="tab" aria-selected="${activeMediaTab === t.id}" onclick="setMediaReaderTab('${t.id}')"
+                  class="min-h-[38px] px-4 rounded-full border text-xs font-semibold transition ${
+                    activeMediaTab === t.id
+                      ? 'bg-navy border-navy text-white dark:bg-honey dark:border-honey dark:text-navy'
+                      : 'bg-cream dark:bg-night-card border-sand dark:border-night-border text-navy dark:text-night-text hover:bg-pastel-cool'
+                  }">${escapeHtml(t.label)}</button>
+              `).join('')}
             </div>
-            ${videoEmbed
-              ? `<div class="aspect-video w-full rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-navy">
-                  <iframe src="${escapeHtml(videoEmbed)}" title="Video materi ${escapeHtml(m.judul)}" class="w-full h-full" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
-                </div>`
-              : rawVideoHref
-                ? `<div class="rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-4 text-sm text-inkBody dark:text-night-text">Tautan video tersedia: <a href="${escapeHtml(rawVideoHref)}" target="_blank" rel="noopener noreferrer" class="text-navy dark:text-honey font-semibold underline">Putar video eksternal</a>.</div>`
-                : '<div class="rounded-2xl border border-dashed border-sand dark:border-night-border p-5 text-sm text-inkMuted dark:text-night-muted">Belum ada tautan video untuk materi ini.</div>'
-            }
           </div>
 
-          <div class="space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-steel dark:text-honey">Preview Dokumen PDF</h4>
-              ${rawPdfHref ? `<a href="${escapeHtml(rawPdfHref)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-navy dark:text-honey underline">Buka layar penuh / Unduh</a>` : ''}
+          ${showIntro ? `
+            <div class="space-y-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-steel dark:text-honey">Pengantar Materi</h4>
+              <div class="rounded-2xl border border-sand dark:border-night-border bg-cream dark:bg-night-card/60 p-5 text-sm text-inkBody dark:text-night-text leading-relaxed whitespace-pre-line">${escapeHtml(m.pengantar || 'Belum ada pengantar tertulis untuk modul ini.')}</div>
             </div>
-            ${pdfPreview
-              ? `<div class="w-full h-[65vh] min-h-[380px] rounded-2xl overflow-hidden border border-sand dark:border-night-border bg-cream dark:bg-night-bg">
-                  <iframe src="${escapeHtml(pdfPreview)}" title="Dokumen PDF ${escapeHtml(m.judul)}" class="w-full h-full"></iframe>
-                </div>`
-              : '<div class="rounded-2xl border border-dashed border-sand dark:border-night-border p-5 text-sm text-inkMuted dark:text-night-muted">Belum ada dokumen PDF untuk materi ini.</div>'
-            }
-          </div>
+          ` : ''}
+
+          ${showVideo ? `
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-steel dark:text-honey">Preview Video${videoInfo ? ` (${escapeHtml(videoInfo.label)})` : ''}</h4>
+                ${videoInfo ? `<a href="${escapeHtml(videoInfo.rawUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-navy dark:text-honey underline">Buka di tab baru</a>` : ''}
+              </div>
+              ${videoHtml}
+            </div>
+          ` : ''}
+
+          ${showPdf ? `
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-xs font-bold uppercase tracking-[0.14em] text-steel dark:text-honey">Preview Dokumen PDF</h4>
+                <div class="flex flex-wrap items-center gap-3">
+                  ${pdfInfo && pdfInfo.type === 'direct' ? `<button type="button" onclick="togglePdfViewerMode()" class="min-h-[32px] px-3 rounded-full border border-sand dark:border-night-border bg-cream dark:bg-night-card text-[11px] font-semibold text-navy dark:text-cream hover:bg-pastel-cool transition">${activePdfUseGviewer ? 'Tampilan Langsung' : 'Mode Google Viewer'}</button>` : ''}
+                  ${pdfInfo ? `<a href="${escapeHtml(pdfInfo.rawUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-navy dark:text-honey underline">Buka layar penuh / Unduh</a>` : ''}
+                </div>
+              </div>
+              ${pdfHtml}
+            </div>
+          ` : ''}
         </div>
       `;
       renderNavigation();
@@ -2983,7 +3445,9 @@
       navigateTo(activeMediaReturnRoute || 'materi');
     }
 
-    // Simulator Gelombang EKG Interaktif
+    // =====================================================================
+    // SIMULATOR GELOMBANG EKG INTERAKTIF
+    // =====================================================================
     const EKG_RHYTHMS = [
       { id: 'nsr', short: 'NSR', name: 'Normal Sinus Rhythm (NSR)', hr: '60-100 x/mnt (sim. 75)', irama: 'Reguler', pWave: 'Normal, 1 P : 1 QRS', pr: '0,12 - 0,20 dtk', qrs: '< 0,12 dtk', note: 'Irama fisiologis normal dari nodus SA.' },
       { id: 'sb', short: 'Sinus Bradi', name: 'Sinus Bradikardia', hr: '< 60 x/mnt (sim. 46)', irama: 'Reguler', pWave: 'Normal, 1 P : 1 QRS', pr: '0,12 - 0,20 dtk', qrs: '< 0,12 dtk', note: 'Evaluasi tanda perfusi rendah (pusing, hipotensi, sinkop).' },
@@ -3229,37 +3693,22 @@
           const isAdmin = currentUser?.role === 'admin';
           box.innerHTML = `<div class="rounded-3xl border border-dashed border-sand dark:border-night-border bg-white dark:bg-night-surface p-8 text-center space-y-3">
             <p class="text-sm text-inkMuted dark:text-night-muted">Bank soal CBT di database masih kosong.</p>
-            ${isAdmin ? `<button type="button" onclick="openAdminModal('soal_ukom')" class="min-h-[44px] px-5 rounded-full bg-navy dark:bg-honey text-white dark:text-navy text-xs font-semibold">+ Tambah Soal CBT Pertama</button>` : ''}
+            ${isAdmin ? `
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" onclick="openAdminModal('soal_ukom')" class="min-h-[44px] px-5 rounded-full bg-navy dark:bg-honey text-white dark:text-navy text-xs font-semibold">+ Tambah Soal CBT Pertama</button>
+                <button type="button" onclick="openImportSoalModal()" class="min-h-[44px] px-5 rounded-full border border-navy/30 dark:border-night-border text-navy dark:text-cream text-xs font-semibold">Import JSON / CSV</button>
+              </div>
+            ` : ''}
           </div>`;
           return;
         }
         box.innerHTML = `
           <form onsubmit="startCbtExam(event)" class="max-w-2xl rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-6 sm:p-7 space-y-5">
             <div class="space-y-1">
-              <span class="inline-flex px-3 py-1 rounded-full bg-pillSand dark:bg-night-card text-[11px] font-semibold text-navy dark:text-honey">Pengaturan Sesi</span>
+              <span class="inline-flex px-3 py-1 rounded-full bg-pillSand dark:bg-night-card text-[11px] font-semibold text-navy dark:text-honey">Pengaturan Ujian</span>
               <h3 class="font-serif text-xl font-bold text-navy dark:text-cream">Siap memulai simulasi CBT?</h3>
+              <p class="text-xs text-inkMuted dark:text-night-muted">Soal akan diacak sesuai pilihan stase. Nilai dan pembahasan tampil setelah ujian diselesaikan.</p>
             </div>
-
-            <div>
-              <span class="block text-sm font-semibold text-navy dark:text-cream mb-2">Mode Simulasi</span>
-              <div class="grid sm:grid-cols-2 gap-2.5">
-                <label class="cursor-pointer rounded-2xl border p-3.5 flex items-start gap-3 transition ${cbtState.examType === 'ujian' ? 'border-navy bg-pastel-cool dark:border-honey dark:bg-night-card' : 'border-sand dark:border-night-border bg-cream dark:bg-night-bg'}">
-                  <input type="radio" name="cbt-mode" value="ujian" ${cbtState.examType === 'ujian' ? 'checked' : ''} onchange="cbtState.examType='ujian'; renderCbt();" class="mt-1 accent-navy dark:accent-honey" />
-                  <div>
-                    <div class="text-sm font-bold text-navy dark:text-cream">Ujian Penuh</div>
-                    <div class="text-xs text-inkBody dark:text-night-text">Timer aktif, pembahasan muncul setelah dikumpulkan.</div>
-                  </div>
-                </label>
-                <label class="cursor-pointer rounded-2xl border p-3.5 flex items-start gap-3 transition ${cbtState.examType === 'latihan' ? 'border-navy bg-pastel-cool dark:border-honey dark:bg-night-card' : 'border-sand dark:border-night-border bg-cream dark:bg-night-bg'}">
-                  <input type="radio" name="cbt-mode" value="latihan" ${cbtState.examType === 'latihan' ? 'checked' : ''} onchange="cbtState.examType='latihan'; renderCbt();" class="mt-1 accent-navy dark:accent-honey" />
-                  <div>
-                    <div class="text-sm font-bold text-navy dark:text-cream">Latihan Terbimbing</div>
-                    <div class="text-xs text-inkBody dark:text-night-text">Kunci dan pembahasan langsung tampil tiap soal.</div>
-                  </div>
-                </label>
-              </div>
-            </div>
-
             <div>
               <label for="cbt-stase" class="block text-sm font-semibold text-navy dark:text-cream mb-1.5">Pilih Stase</label>
               <select id="cbt-stase" class="w-full min-h-[46px] px-4 rounded-full border border-sand dark:border-night-border bg-cream dark:bg-night-bg text-sm text-navy dark:text-cream">
@@ -3280,7 +3729,7 @@
               </div>
             </div>
             <button type="submit" class="w-full min-h-[48px] px-6 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover text-white dark:text-navy text-sm font-semibold inline-flex items-center justify-center gap-2 transition active:scale-[0.98]">
-              <span>Mulai Simulasi CBT</span>
+              <span>Mulai Ujian CBT</span>
               <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
             </button>
           </form>
@@ -3292,7 +3741,6 @@
         const q = cbtState.questions[cbtState.currentIndex];
         const opts = Array.isArray(q.opsi) ? q.opsi : [];
         const selected = cbtState.answers[cbtState.currentIndex];
-        const isChecked = cbtState.examType === 'latihan' && Boolean(cbtState.checked[cbtState.currentIndex]);
         const isFlagged = Boolean(cbtState.flagged[cbtState.currentIndex]);
         const answeredCount = Object.keys(cbtState.answers).length;
         const flaggedCount = Object.values(cbtState.flagged).filter(Boolean).length;
@@ -3310,9 +3758,13 @@
                   <div class="text-sm font-bold text-navy dark:text-cream flex flex-wrap items-center gap-2">
                     <span>Soal ${cbtState.currentIndex + 1} dari ${cbtState.questions.length}</span>
                     <span class="px-3 py-0.5 rounded-full bg-pillSand dark:bg-night-card text-xs font-semibold text-navy dark:text-night-text">${escapeHtml(q.stase)}</span>
-                    <span class="px-2.5 py-0.5 rounded-full bg-badge-cool dark:bg-steel/35 text-[11px] font-semibold text-navy dark:text-cream">${cbtState.examType === 'latihan' ? 'Latihan' : 'Ujian'}</span>
                   </div>
-                  <div id="cbt-timer-display" class="px-4 py-1.5 rounded-full ${lowTime ? 'bg-rose-700 text-white' : 'bg-navy text-honey'} text-sm font-bold tabular-nums">${mins}:${secs}</div>
+                  <div class="flex items-center gap-2">
+                    <div id="cbt-timer-display" class="px-4 py-1.5 rounded-full ${lowTime ? 'bg-rose-700 text-white' : 'bg-navy text-honey'} text-sm font-bold tabular-nums">${mins}:${secs}</div>
+                    <button type="button" onclick="confirmFinishCbt()" class="min-h-[36px] px-3.5 rounded-full bg-honey hover:bg-honey-hover text-navy text-xs font-bold transition">
+                      Selesai & Keluar
+                    </button>
+                  </div>
                 </div>
                 <div class="w-full h-2 rounded-full bg-cream dark:bg-night-card overflow-hidden">
                   <div class="h-full bg-navy dark:bg-honey transition-all duration-200" style="width:${pct}%"></div>
@@ -3324,21 +3776,12 @@
               <div class="space-y-2.5">
                 ${opts.map((opt, idx) => {
                   const isSel = selected === idx;
-                  const isKey = Number(q.kunci) === idx;
-                  let optCls = 'border-sand dark:border-night-border bg-cream/60 dark:bg-night-bg hover:bg-pastel-cool/60 dark:hover:bg-night-card text-inkBody dark:text-night-text';
-                  let badgeCls = 'bg-white dark:bg-night-surface border border-sand dark:border-night-border text-navy dark:text-night-text';
-                  if (isChecked) {
-                    if (isKey) {
-                      optCls = 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 font-semibold';
-                      badgeCls = 'bg-emerald-700 text-white border-emerald-700';
-                    } else if (isSel && !isKey) {
-                      optCls = 'border-rose-600 bg-rose-50 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100';
-                      badgeCls = 'bg-rose-700 text-white border-rose-700';
-                    }
-                  } else if (isSel) {
-                    optCls = 'border-navy bg-pastel-cool dark:border-honey dark:bg-night-card text-navy dark:text-cream font-semibold';
-                    badgeCls = 'bg-navy text-white dark:bg-honey dark:text-navy border-transparent';
-                  }
+                  const optCls = isSel
+                    ? 'border-navy bg-pastel-cool dark:border-honey dark:bg-night-card text-navy dark:text-cream font-semibold'
+                    : 'border-sand dark:border-night-border bg-cream/60 dark:bg-night-bg hover:bg-pastel-cool/60 dark:hover:bg-night-card text-inkBody dark:text-night-text';
+                  const badgeCls = isSel
+                    ? 'bg-navy text-white dark:bg-honey dark:text-navy border-transparent'
+                    : 'bg-white dark:bg-night-surface border border-sand dark:border-night-border text-navy dark:text-night-text';
                   return `
                     <button type="button" onclick="selectCbtAnswer(${idx})"
                       class="w-full min-h-[50px] text-left px-4 py-3 rounded-2xl border text-sm flex items-start gap-3 transition ${optCls}">
@@ -3349,33 +3792,21 @@
                 }).join('')}
               </div>
 
-              ${isChecked ? `
-                <div class="rounded-2xl border border-badge-cool dark:border-steel/50 bg-pastel-cool dark:bg-night-card p-4 text-xs sm:text-sm text-navy dark:text-cream leading-relaxed space-y-1">
-                  <div class="font-bold">${Number(selected) === Number(q.kunci) ? 'Jawaban tepat.' : `Belum tepat. Kunci jawaban: ${letters[q.kunci] || ''}.`}</div>
-                  ${q.rasional ? `<p class="text-inkBody dark:text-night-text">${escapeHtml(q.rasional)}</p>` : ''}
-                </div>
-              ` : ''}
-
               <div class="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-sand dark:border-night-border">
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="toggleCbtFlag()" class="min-h-[42px] px-4 rounded-full border text-xs font-semibold transition ${
-                    isFlagged
-                      ? 'border-honey bg-badge-amber text-navy'
-                      : 'border-sand dark:border-night-border bg-cream dark:bg-night-card text-navy dark:text-night-text'
-                  }">${isFlagged ? 'Hapus ragu' : 'Tandai ragu'}</button>
-                  ${cbtState.examType === 'latihan' && selected !== undefined && !isChecked
-                    ? `<button type="button" onclick="cbtState.checked[cbtState.currentIndex]=true; renderCbt();" class="min-h-[42px] px-4 rounded-full bg-steel text-white text-xs font-semibold transition">Lihat Rasional</button>`
-                    : ''}
-                </div>
+                <button type="button" onclick="toggleCbtFlag()" class="min-h-[42px] px-4 rounded-full border text-xs font-semibold transition ${
+                  isFlagged
+                    ? 'border-honey bg-badge-amber text-navy'
+                    : 'border-sand dark:border-night-border bg-cream dark:bg-night-card text-navy dark:text-night-text'
+                }">${isFlagged ? 'Hapus ragu' : 'Tandai ragu'}</button>
                 <div class="flex items-center gap-2">
                   <button type="button" ${cbtState.currentIndex === 0 ? 'disabled' : ''} onclick="cbtGoTo(${cbtState.currentIndex - 1})" class="min-h-[42px] px-4 rounded-full border border-navy/30 dark:border-night-border disabled:opacity-40 text-xs font-semibold text-navy dark:text-cream">Sebelumnya</button>
                   ${cbtState.currentIndex < cbtState.questions.length - 1
                     ? `<button type="button" onclick="cbtGoTo(${cbtState.currentIndex + 1})" class="min-h-[42px] px-5 rounded-full bg-navy hover:bg-navy-hover dark:bg-honey dark:hover:bg-honey-hover text-white dark:text-navy text-xs font-semibold">Berikutnya</button>`
-                    : `<button type="button" onclick="confirmFinishCbt()" class="min-h-[42px] px-5 rounded-full bg-honey hover:bg-honey-hover text-navy text-xs font-bold">Kumpulkan</button>`
+                    : `<button type="button" onclick="confirmFinishCbt()" class="min-h-[42px] px-5 rounded-full bg-honey hover:bg-honey-hover text-navy text-xs font-bold">Selesai & Kumpulkan</button>`
                   }
                 </div>
               </div>
-              <p class="hidden sm:block text-[11px] text-inkMuted dark:text-night-muted">Pintasan keyboard: tekan A-E untuk memilih opsi, panah kiri/kanan untuk pindah soal, R untuk tandai ragu.</p>
+              <p class="hidden sm:block text-[11px] text-inkMuted dark:text-night-muted">Pintasan keyboard: A-E pilih opsi, panah kiri/kanan pindah soal, R tandai ragu.</p>
             </div>
 
             <div class="lg:col-span-4 rounded-3xl bg-white dark:bg-night-surface border border-sand dark:border-night-border editorial-shadow p-5 space-y-4">
@@ -3400,14 +3831,9 @@
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-badge-amber border border-honey"></span>Ragu (${flaggedCount})</span>
                 <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-cream border border-sand"></span>Kosong</span>
               </div>
-              <div class="space-y-2 pt-2">
-                <button type="button" onclick="confirmFinishCbt()" class="w-full min-h-[46px] px-5 rounded-full bg-honey hover:bg-honey-hover text-navy text-sm font-bold transition active:scale-[0.98]">
-                  Kumpulkan Jawaban
-                </button>
-                <button type="button" onclick="cancelCbtSession()" class="w-full min-h-[40px] px-4 rounded-full border border-sand dark:border-night-border text-xs font-semibold text-inkMuted dark:text-night-muted hover:text-rose-700 transition">
-                  Batalkan Sesi
-                </button>
-              </div>
+              <button type="button" onclick="confirmFinishCbt()" class="w-full min-h-[46px] px-5 rounded-full bg-honey hover:bg-honey-hover text-navy text-sm font-bold transition active:scale-[0.98]">
+                Selesai & Keluar Ujian
+              </button>
             </div>
           </div>
         `;
@@ -3450,7 +3876,7 @@
         <div class="space-y-6">
           <div class="rounded-[28px] bg-navy text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5 editorial-shadow">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-honey">Hasil Simulasi CBT</p>
+              <p class="text-xs font-semibold uppercase tracking-[0.16em] text-honey">Hasil Ujian CBT</p>
               <div class="font-serif text-4xl font-bold text-white mt-1 tabular-nums">${score} <span class="text-xl text-honey">/ 100</span></div>
               <p class="text-sm text-[#D6DFEB] mt-1.5">Benar ${correct} &bull; Salah ${salah} &bull; Kosong ${kosong} (${score >= 60 ? 'Memenuhi batas latihan 60%' : 'Perlu latihan ulang'}).</p>
             </div>
@@ -3461,7 +3887,7 @@
                 </button>
               ` : ''}
               <button type="button" onclick="resetCbt()" class="min-h-[46px] px-6 rounded-full bg-honey hover:bg-honey-hover text-navy text-sm font-bold transition active:scale-[0.98]">
-                Sesi Baru
+                Keluar ke Menu CBT
               </button>
             </div>
           </div>
@@ -3536,17 +3962,15 @@
       }
       const count = Math.max(1, Math.min(pool.length, Number(document.getElementById('cbt-jumlah').value) || 1));
       const mins = Math.max(1, Number(document.getElementById('cbt-menit').value) || 10);
-      launchCbtQuestions(pool.slice(0, count), mins, cbtState.examType);
+      launchCbtQuestions(pool.slice(0, count), mins);
     }
 
-    function launchCbtQuestions(questions, mins, examType) {
+    function launchCbtQuestions(questions, mins) {
       if (cbtState.timerId) clearInterval(cbtState.timerId);
       cbtState = {
         mode: 'running',
-        examType: examType || 'ujian',
         questions,
         answers: {},
-        checked: {},
         flagged: {},
         currentIndex: 0,
         remainingSeconds: mins * 60,
@@ -3578,12 +4002,11 @@
     function retryWrongCbt() {
       const wrong = cbtState.questions.filter((q, i) => Number(cbtState.answers[i]) !== Number(q.kunci));
       if (!wrong.length) return;
-      launchCbtQuestions(wrong, Math.max(5, wrong.length * 2), 'latihan');
+      launchCbtQuestions(wrong, Math.max(5, wrong.length * 2));
     }
 
     function selectCbtAnswer(idx) {
       cbtState.answers[cbtState.currentIndex] = idx;
-      if (cbtState.examType === 'latihan') cbtState.checked[cbtState.currentIndex] = true;
       renderCbt();
     }
     function toggleCbtFlag() {
@@ -3601,6 +4024,7 @@
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (['input', 'textarea', 'select'].includes(tag)) return;
       if (!document.getElementById('modal-confirm').classList.contains('hidden')) return;
+      if (!document.getElementById('modal-import-soal').classList.contains('hidden')) return;
       const k = e.key.toLowerCase();
       const idxMap = { a: 0, b: 1, c: 2, d: 3, e: 4, '1': 0, '2': 1, '3': 2, '4': 3, '5': 4 };
       const q = cbtState.questions[cbtState.currentIndex];
@@ -3617,9 +4041,9 @@
     async function confirmFinishCbt() {
       const answered = Object.keys(cbtState.answers).length;
       const ok = await showConfirmModal(
-        'Kumpulkan Jawaban?',
-        `Anda sudah menjawab ${answered} dari ${cbtState.questions.length} soal. Lanjutkan ke halaman hasil?`,
-        'Kumpulkan'
+        'Selesaikan & Keluar Ujian?',
+        `Anda sudah menjawab ${answered} dari ${cbtState.questions.length} soal. Ujian akan diselesaikan dan nilai serta pembahasan langsung ditampilkan.`,
+        'Selesai & Lihat Nilai'
       );
       if (!ok) return;
       if (cbtState.timerId) {
@@ -3629,19 +4053,12 @@
       cbtState.mode = 'result';
       renderCbt();
     }
-    async function cancelCbtSession() {
-      const ok = await showConfirmModal('Batalkan Sesi CBT?', 'Progres jawaban pada sesi ini tidak akan disimpan.', 'Batalkan');
-      if (!ok) return;
-      resetCbt();
-    }
     function resetCbt() {
       if (cbtState.timerId) clearInterval(cbtState.timerId);
       cbtState = {
         mode: 'setup',
-        examType: cbtState.examType || 'ujian',
         questions: [],
         answers: {},
-        checked: {},
         flagged: {},
         currentIndex: 0,
         remainingSeconds: 0,
@@ -4403,7 +4820,7 @@
       const co2Norm = co2 >= 35 && co2 <= 45;
       const hco3Norm = hco3 >= 22 && hco3 <= 26;
       let interp = 'Belum dapat ditentukan';
-      let note = 'Cocokkan selalu dengan kondisi klinis dan anion gap pasien.';
+      const note = 'Cocokkan selalu dengan kondisi klinis dan anion gap pasien.';
 
       if (phNorm && co2Norm && hco3Norm) {
         interp = 'Normal (Seimbang)';
@@ -4622,8 +5039,8 @@
           </div>
           <div><label class="${lbl}" for="m-m-ringkas">Ringkasan Singkat</label><input id="m-m-ringkas" type="text" value="${escapeHtml(rec?.ringkasan || '')}" class="${inp}" /></div>
           <div><label class="${lbl}" for="m-m-pengantar">Pengantar Tertulis</label><textarea id="m-m-pengantar" rows="4" class="${txta}">${escapeHtml(rec?.pengantar || '')}</textarea></div>
-          <div><label class="${lbl}" for="m-m-video">Tautan Video YouTube / Google Drive (opsional)</label><input id="m-m-video" type="url" value="${escapeHtml(rec?.video_url || '')}" class="${inp}" /></div>
-          <div><label class="${lbl}" for="m-m-pdf">Tautan Dokumen PDF / Google Drive (opsional)</label><input id="m-m-pdf" type="url" value="${escapeHtml(rec?.pdf_url || '')}" class="${inp}" /></div>
+          <div><label class="${lbl}" for="m-m-video">Tautan Video YouTube / TikTok / Google Drive (opsional)</label><input id="m-m-video" type="url" placeholder="https://www.youtube.com/watch?v=... atau https://www.tiktok.com/@akun/video/..." value="${escapeHtml(rec?.video_url || '')}" class="${inp}" /></div>
+          <div><label class="${lbl}" for="m-m-pdf">Tautan Dokumen PDF / Google Drive (opsional)</label><input id="m-m-pdf" type="url" placeholder="https://drive.google.com/file/d/.../view atau tautan .pdf" value="${escapeHtml(rec?.pdf_url || '')}" class="${inp}" /></div>
         `;
       }
 
@@ -4757,16 +5174,352 @@
       };
       const rows = [['NIM', 'Nama', 'PIN', 'Status'], ...pesertaList.map(p => [p.nim, p.nama, p.pin, p.status || 'Aktif'])];
       const csv = rows.map(r => r.map(safeCell).join(',')).join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      triggerDownloadBlob('daftar_peserta_catatan_ners.csv', csv, 'text/csv;charset=utf-8;');
+      showToast('Daftar peserta diekspor ke CSV.', 'success');
+    }
+
+    // =====================================================================
+    // IMPORT & EXPORT SOAL CBT (JSON / CSV)
+    // =====================================================================
+    function triggerDownloadBlob(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'daftar_peserta_catatan_ners.csv';
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Daftar peserta diekspor ke CSV.', 'success');
+    }
+
+    function escapeCsvCell(val) {
+      const s = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    function exportSoalJson() {
+      if (currentUser?.role !== 'admin') return;
+      if (!soalList.length) return showToast('Belum ada soal untuk diekspor.', 'warning');
+      const payload = soalList.map(s => ({
+        stase: cleanSpace(s.stase),
+        vignette: String(s.vignette || ''),
+        opsi: Array.isArray(s.opsi) ? s.opsi.map(o => String(o ?? '')) : [],
+        kunci: Number(s.kunci) || 0,
+        rasional: String(s.rasional || '')
+      }));
+      triggerDownloadBlob('bank_soal_ukom.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;');
+      showToast(`${payload.length} soal diekspor ke JSON.`, 'success');
+    }
+
+    function exportSoalCsv() {
+      if (currentUser?.role !== 'admin') return;
+      if (!soalList.length) return showToast('Belum ada soal untuk diekspor.', 'warning');
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      const header = ['stase', 'vignette', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci', 'rasional'];
+      const rows = soalList.map(s => {
+        const opts = Array.isArray(s.opsi) ? s.opsi : [];
+        return [
+          cleanSpace(s.stase),
+          String(s.vignette || ''),
+          opts[0] ?? '',
+          opts[1] ?? '',
+          opts[2] ?? '',
+          opts[3] ?? '',
+          opts[4] ?? '',
+          letters[Number(s.kunci)] || 'A',
+          String(s.rasional || '')
+        ];
+      });
+      const csv = '\uFEFF' + [header, ...rows].map(r => r.map(escapeCsvCell).join(',')).join('\r\n');
+      triggerDownloadBlob('bank_soal_ukom.csv', csv, 'text/csv;charset=utf-8;');
+      showToast(`${rows.length} soal diekspor ke CSV.`, 'success');
+    }
+
+    function downloadSoalTemplate(format) {
+      if (format === 'json') {
+        const sample = [{
+          stase: 'Keperawatan Medikal Bedah',
+          vignette: 'Seorang pasien usia 50 tahun mengeluh sesak napas dengan SpO2 89%. Apa tindakan prioritas?',
+          opsi: ['Berikan posisi semi-Fowler dan oksigen', 'Anjurkan minum hangat', 'Latih napas dalam saja', 'Ukur berat badan', 'Edukasi diet rendah garam'],
+          kunci: 0,
+          rasional: 'Prioritas airway-breathing adalah memperbaiki oksigenasi terlebih dahulu.'
+        }];
+        triggerDownloadBlob('template_soal_ukom.json', JSON.stringify(sample, null, 2), 'application/json;charset=utf-8;');
+      } else {
+        const header = ['stase', 'vignette', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci', 'rasional'];
+        const sample = [
+          'Keperawatan Medikal Bedah',
+          'Seorang pasien usia 50 tahun mengeluh sesak napas dengan SpO2 89%. Apa tindakan prioritas?',
+          'Berikan posisi semi-Fowler dan oksigen',
+          'Anjurkan minum hangat',
+          'Latih napas dalam saja',
+          'Ukur berat badan',
+          'Edukasi diet rendah garam',
+          'A',
+          'Prioritas airway-breathing adalah memperbaiki oksigenasi terlebih dahulu.'
+        ];
+        const csv = '\uFEFF' + [header, sample].map(r => r.map(escapeCsvCell).join(',')).join('\r\n');
+        triggerDownloadBlob('template_soal_ukom.csv', csv, 'text/csv;charset=utf-8;');
+      }
+    }
+
+    function parseCsvRows(rawText) {
+      const text = String(rawText || '').replace(/^\uFEFF/, '');
+      const firstLine = text.split(/\r?\n/).find(l => l.trim().length > 0) || '';
+      const countChar = (line, ch) => {
+        let inQ = false;
+        let cnt = 0;
+        for (let i = 0; i < line.length; i++) {
+          if (line[i] === '"') inQ = !inQ;
+          else if (line[i] === ch && !inQ) cnt++;
+        }
+        return cnt;
+      };
+      const delim = countChar(firstLine, ';') > countChar(firstLine, ',') ? ';' : ',';
+
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            field += c;
+          }
+        } else if (c === '"') {
+          inQuotes = true;
+        } else if (c === delim) {
+          row.push(field);
+          field = '';
+        } else if (c === '\r' && next === '\n') {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = '';
+          i++;
+        } else if (c === '\n' || c === '\r') {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = '';
+        } else {
+          field += c;
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows.filter(r => r.some(cell => String(cell ?? '').trim().length > 0));
+    }
+
+    function parseKunciIndex(rawVal, optCount) {
+      if (rawVal === null || rawVal === undefined || String(rawVal).trim() === '') return -1;
+      const s = String(rawVal).trim().toUpperCase().replace(/^OPSI\s+/, '').replace(/\.$/, '');
+      const letterIdx = ['A', 'B', 'C', 'D', 'E'].indexOf(s);
+      if (letterIdx >= 0 && letterIdx < optCount) return letterIdx;
+      if (/^\d+$/.test(s)) {
+        const n = Number(s);
+        if (n >= 0 && n < optCount) return n;
+      }
+      return -1;
+    }
+
+    function normalizeImportedSoalObj(obj) {
+      if (!obj || typeof obj !== 'object') return { error: 'Format baris bukan objek' };
+      const norm = {};
+      Object.keys(obj).forEach(k => {
+        norm[String(k).trim().toLowerCase().replace(/^\uFEFF/, '')] = obj[k];
+      });
+
+      const stase = cleanSpace(norm.stase ?? norm.kategori ?? norm.bagian ?? norm.topik ?? '');
+      const vignette = String(norm.vignette ?? norm.soal ?? norm.pertanyaan ?? norm.kasus ?? '').trim();
+      let opsi = [];
+      const rawOpsi = norm.opsi ?? norm.pilihan ?? norm.options;
+      if (Array.isArray(rawOpsi)) {
+        opsi = rawOpsi.map(x => String(x ?? '').trim()).filter(Boolean);
+      } else if (typeof rawOpsi === 'string' && rawOpsi.trim()) {
+        const parsed = parseJsonIfString(rawOpsi);
+        if (Array.isArray(parsed)) opsi = parsed.map(x => String(x ?? '').trim()).filter(Boolean);
+      }
+      if (!opsi.length) {
+        opsi = [
+          norm.opsi_a ?? norm.a ?? norm.pilihan_a ?? '',
+          norm.opsi_b ?? norm.b ?? norm.pilihan_b ?? '',
+          norm.opsi_c ?? norm.c ?? norm.pilihan_c ?? '',
+          norm.opsi_d ?? norm.d ?? norm.pilihan_d ?? '',
+          norm.opsi_e ?? norm.e ?? norm.pilihan_e ?? ''
+        ].map(x => String(x ?? '').trim()).filter(Boolean);
+      }
+      if (!stase) return { error: 'Kolom stase kosong' };
+      if (!vignette) return { error: 'Kolom vignette/soal kosong' };
+      if (opsi.length < 2) return { error: 'Opsi jawaban kurang dari 2' };
+      const kunci = parseKunciIndex(norm.kunci ?? norm.jawaban ?? norm.key, opsi.length);
+      if (kunci < 0) return { error: 'Kunci jawaban tidak valid (gunakan A-E atau 0-4)' };
+      const rasional = String(norm.rasional ?? norm.pembahasan ?? norm.penjelasan ?? '').trim();
+      return { row: { stase, vignette, opsi: opsi.slice(0, 5), kunci, rasional } };
+    }
+
+    function parseSoalImportText(rawText, extHint = '') {
+      const cleaned = String(rawText || '').replace(/^\uFEFF/, '').trim();
+      if (!cleaned) return { valid: [], skipped: [{ line: 1, reason: 'Isi data masih kosong.' }] };
+
+      let rawObjects = [];
+      const looksJson = extHint === 'json' || cleaned.startsWith('[') || cleaned.startsWith('{');
+      if (looksJson) {
+        try {
+          const parsed = JSON.parse(cleaned);
+          rawObjects = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.soal) ? parsed.soal : [parsed]);
+        } catch (err) {
+          return { valid: [], skipped: [{ line: 1, reason: `Format JSON tidak valid: ${err.message}` }] };
+        }
+      } else {
+        const csvRows = parseCsvRows(cleaned);
+        if (csvRows.length < 2) {
+          return { valid: [], skipped: [{ line: 1, reason: 'CSV harus memiliki baris header dan minimal 1 baris soal.' }] };
+        }
+        const headers = csvRows[0].map(h => cleanSpace(h).toLowerCase());
+        rawObjects = csvRows.slice(1).map(cells => {
+          const obj = {};
+          headers.forEach((h, idx) => { obj[h] = cells[idx] ?? ''; });
+          return obj;
+        });
+      }
+
+      const valid = [];
+      const skipped = [];
+      rawObjects.forEach((obj, idx) => {
+        const res = normalizeImportedSoalObj(obj);
+        if (res.row) valid.push(res.row);
+        else skipped.push({ line: idx + (looksJson ? 1 : 2), reason: res.error });
+      });
+      return { valid, skipped };
+    }
+
+    function openImportSoalModal() {
+      if (currentUser?.role !== 'admin') return;
+      importSoalParsedRows = [];
+      const fileInp = document.getElementById('import-soal-file');
+      const txtInp = document.getElementById('import-soal-text');
+      const prevEl = document.getElementById('import-soal-preview');
+      const statEl = document.getElementById('import-soal-status');
+      const btn = document.getElementById('btn-execute-import-soal');
+      if (fileInp) fileInp.value = '';
+      if (txtInp) txtInp.value = '';
+      if (prevEl) { prevEl.classList.add('hidden'); prevEl.innerHTML = ''; }
+      if (statEl) { statEl.classList.add('hidden'); statEl.textContent = ''; }
+      if (btn) { btn.disabled = true; btn.textContent = 'Import ke Bank Soal'; }
+      document.getElementById('modal-import-soal').classList.remove('hidden');
+    }
+
+    function closeImportSoalModal() {
+      document.getElementById('modal-import-soal').classList.add('hidden');
+    }
+
+    async function handleImportSoalFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const txtInp = document.getElementById('import-soal-text');
+        if (txtInp) txtInp.value = text;
+        const { valid, skipped } = parseSoalImportText(text, ext);
+        renderImportSoalPreview(valid, skipped);
+      } catch (err) {
+        showToast('Gagal membaca berkas import.', 'error');
+      }
+    }
+
+    function previewImportSoal() {
+      const text = document.getElementById('import-soal-text')?.value || '';
+      const { valid, skipped } = parseSoalImportText(text, '');
+      renderImportSoalPreview(valid, skipped);
+    }
+
+    function renderImportSoalPreview(valid, skipped) {
+      importSoalParsedRows = valid;
+      const prevEl = document.getElementById('import-soal-preview');
+      const statEl = document.getElementById('import-soal-status');
+      const btn = document.getElementById('btn-execute-import-soal');
+      if (statEl) { statEl.classList.add('hidden'); statEl.textContent = ''; }
+      if (btn) {
+        btn.disabled = valid.length === 0;
+        btn.textContent = valid.length > 0 ? `Import ${valid.length} Soal ke Bank Soal` : 'Import ke Bank Soal';
+      }
+      if (!prevEl) return;
+      prevEl.classList.remove('hidden');
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      prevEl.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 font-semibold">
+          <span class="px-2.5 py-0.5 rounded-full bg-badge-cool dark:bg-steel/35 text-navy dark:text-cream">${valid.length} soal valid</span>
+          ${skipped.length ? `<span class="px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-200">${skipped.length} baris dilewati</span>` : ''}
+        </div>
+        ${valid.slice(0, 3).map((r, i) => `
+          <div class="rounded-xl border border-sand dark:border-night-border bg-white dark:bg-night-surface p-2.5 space-y-0.5">
+            <div class="font-bold text-navy dark:text-cream">${i + 1}. ${escapeHtml(r.stase)} &bull; ${r.opsi.length} opsi &bull; Kunci: ${letters[r.kunci] || '-'}</div>
+            <div class="text-inkBody dark:text-night-text line-clamp-2">${escapeHtml(r.vignette)}</div>
+          </div>
+        `).join('')}
+        ${skipped.length ? `<ul class="list-disc pl-5 text-rose-800 dark:text-rose-200 space-y-0.5">${skipped.slice(0, 4).map(s => `<li>Baris ${s.line}: ${escapeHtml(s.reason)}</li>`).join('')}</ul>` : ''}
+      `;
+    }
+
+    async function executeImportSoal() {
+      if (!importSoalParsedRows.length) return;
+      const btn = document.getElementById('btn-execute-import-soal');
+      const statEl = document.getElementById('import-soal-status');
+      const setStatus = (msg, ok) => {
+        if (!statEl) return;
+        statEl.className = `rounded-2xl border px-4 py-3 text-xs font-medium ${ok ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100' : 'border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-100'}`;
+        statEl.textContent = msg;
+      };
+
+      btn.disabled = true;
+      const total = importSoalParsedRows.length;
+      try {
+        if (supabaseClient) {
+          const chunkSize = 100;
+          let inserted = 0;
+          for (let i = 0; i < total; i += chunkSize) {
+            const chunk = importSoalParsedRows.slice(i, i + chunkSize);
+            btn.textContent = `Mengimpor ${inserted + chunk.length}/${total}...`;
+            const { error } = await supabaseClient.from('soal_ukom').insert(chunk);
+            if (error) {
+              setStatus(`Gagal pada baris ${i + 1}: ${error.message}`, false);
+              btn.disabled = false;
+              btn.textContent = `Import ${total} Soal ke Bank Soal`;
+              return;
+            }
+            inserted += chunk.length;
+          }
+          await loadAppCollectionsFromSupabase();
+        } else {
+          const base = Date.now();
+          importSoalParsedRows.forEach((r, idx) => soalList.push({ id: base + idx, ...r }));
+        }
+        updateDashboardStats();
+        if (currentRoute === 'cbt' && cbtState.mode === 'setup') renderCbt();
+        if (currentRoute === 'admin') renderAdminPanel();
+        setStatus(`Berhasil mengimpor ${total} soal ke bank soal.`, true);
+        showToast(`${total} soal berhasil diimpor.`, 'success');
+        importSoalParsedRows = [];
+        btn.textContent = 'Import Selesai';
+      } catch (err) {
+        setStatus(`Terjadi kesalahan saat mengimpor: ${err?.message || 'Unknown error'}`, false);
+        btn.disabled = false;
+        btn.textContent = `Import ${total} Soal ke Bank Soal`;
+      }
     }
 
     function renderAdminPanel() {
@@ -4928,7 +5681,12 @@
                   ${stases.map(st => `<option value="${escapeHtml(st)}" ${adminFilterSoalStase === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
                 </select>
               </div>
-              <button type="button" onclick="openAdminModal('soal_ukom')" class="min-h-[42px] px-5 rounded-full bg-navy dark:bg-honey text-white dark:text-navy text-xs font-semibold shrink-0">+ Tambah Soal CBT</button>
+              <div class="flex flex-wrap gap-2 shrink-0">
+                <button type="button" onclick="openImportSoalModal()" class="min-h-[42px] px-4 rounded-full bg-pastel-cool dark:bg-night-card border border-navy/25 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-badge-cool transition"><i class="fa-solid fa-file-import mr-1.5" aria-hidden="true"></i>Import Soal</button>
+                <button type="button" onclick="exportSoalJson()" class="min-h-[42px] px-4 rounded-full border border-navy/30 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-pastel-cool transition">Export JSON</button>
+                <button type="button" onclick="exportSoalCsv()" class="min-h-[42px] px-4 rounded-full border border-navy/30 dark:border-night-border text-xs font-semibold text-navy dark:text-cream hover:bg-pastel-cool transition">Export CSV</button>
+                <button type="button" onclick="openAdminModal('soal_ukom')" class="min-h-[42px] px-5 rounded-full bg-navy dark:bg-honey text-white dark:text-navy text-xs font-semibold shrink-0">+ Tambah Soal CBT</button>
+              </div>
             </div>
             <div class="space-y-3 max-h-[68vh] overflow-y-auto thin-scroll">
               ${filtered.length ? filtered.map(s => `
